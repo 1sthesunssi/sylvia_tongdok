@@ -511,8 +511,8 @@ async function driveList(){
 }
 function driveFetch(key){
  if(gCache.has(key))return gCache.get(key);
- const id=S.gMap&&S.gMap[key];if(!id)return Promise.resolve(null);
- const pr=(async()=>{for(let i=0;i<3;i++){try{const r=await gget(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);const u=URL.createObjectURL(await r.blob());gUrls.add(u);return u}catch(e){if(e.message==='401')break;await new Promise(z=>setTimeout(z,2500*(i+1)))}}gCache.delete(key);return null})();
+ let id=S.gMap&&S.gMap[key];if(!id)return Promise.resolve(null);
+ const pr=(async()=>{let rl=false;for(let i=0;i<3;i++){try{const r=await gget(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);const u=URL.createObjectURL(await r.blob());gUrls.add(u);return u}catch(e){if(e.message==='401')break;if(e.message==='http 404'&&!rl){rl=true;try{await driveList()}catch(x){}id=S.gMap&&S.gMap[key];if(!id)break;i--;continue}await new Promise(z=>setTimeout(z,2500*(i+1)))}}gCache.delete(key);return null})();
  gCache.set(key,pr);return pr;
 }
 function driveClear(){gCache.clear();gUrls.forEach(u=>URL.revokeObjectURL(u));gUrls.clear()}
