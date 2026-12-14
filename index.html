@@ -340,7 +340,7 @@ function noteHTML(){
  <button class="mic" id="micBtn" aria-label="말로 후기 남기기 시작">${micIco}</button>
  <p class="muted" id="micState" style="text-align:center">버튼을 누르고 말하면 글로 적혀요</p>
  <textarea id="noteText" placeholder="마음에 남은 말씀, 느낌을 적어요" style="margin-top:12px"></textarea>
- <div class="row" style="margin-top:10px"><span class="muted">통독한 실제 날짜와 분량이 함께 남아요</span><button class="btn sec" id="noteSave">저장</button></div>
+ <div class="row" style="margin-top:10px"><span class="muted">통독한 실제 날짜와 성경 구절이 함께 남아요</span><button class="btn sec" id="noteSave">저장</button></div>
  <p class="muted" style="margin-top:12px;line-height:1.6">말로 적기는 화면이 켜져 있고 앱이 열려 있을 때, 인터넷이 될 때만 돼요. 운전 중에는 말고 차를 세운 뒤에 해 주세요. 안 되면 키보드의 마이크 버튼으로 말해도 글로 적혀요.</p>
  <h3 style="font-size:18px;margin:24px 0 4px">지난 후기</h3>
  ${all.length?all.map(([d,x])=>`<div class="note"><div class="row" style="align-items:flex-start"><div><b>${d}일째 · ${esc(dayShort(d))}</b><p class="muted" style="margin-top:2px">${isRead(d)?fmtD(S.read[d])+' 통독':'아직 통독 전'} · 후기 ${fmtS(new Date(x.ts))}</p></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sec small" data-share="${d}:${x.ts}" style="${secVars(daySec(d))}">공유</button><button class="btn soft small" data-delnote="${d}:${x.ts}">지우기</button></div></div><p class="t">${esc(x.text)}</p></div>`).join(''):'<p class="muted">아직 남긴 후기가 없어요.</p>'}
@@ -363,7 +363,7 @@ function setupHTML(){
  ${pc('before','시작 기도 · 성경을 읽기 전에')}${pc('after','마침 기도 · 성경을 읽고 난 후에')}
  <h3 style="font-size:18px;margin:22px 0 10px">성경 봉독 음성</h3>
  <div class="card"><div class="row"><b>구글 드라이브에서 바로 읽기</b><span class="muted">${driveOn()?(S.gMap?`${driveCount().toLocaleString()} / 1,328장`:'연결 전'):'설정 전'}</span></div>
- <p class="muted" style="line-height:1.6;margin:6px 0 10px">통독을 시작하면 그날 분량을 드라이브에서 불러와요. 폰에는 저장하지 않아요. 끊김을 줄이려고 그날 분량만 잠깐 받아 두었다가 통독이 끝나면 지워요.</p>
+ <p class="muted" style="line-height:1.6;margin:6px 0 10px">통독을 시작하면 그날 성경 구절을 드라이브에서 불러와요. 폰에는 저장하지 않아요. 끊김을 줄이려고 그날 구절만 잠깐 받아 두었다가 통독이 끝나면 지워요.</p>
  <b style="font-size:15px">드라이브 폴더 주소</b>
  <input type="url" id="gFolder" value="${esc(S.gFolder)}" placeholder="https://drive.google.com/drive/folders/…" style="margin:6px 0 10px">
  <b style="font-size:15px">구글 연결 번호 (클라이언트 ID)</b>
@@ -579,7 +579,7 @@ function minPlay(){if(!P)return;P.min=true;$('#play').classList.add('hide');rend
 function openPlay(){if(!P)return;document.getElementById('sheet')?.remove();P.min=false;$('#play').classList.remove('hide');drawPlay();render()}
 function miniHTML(){
  if(!P)return '';const it=P.q[P.i];
- const t=P.done?'오늘 분량 끝':!it?'':it.t==='pr'?PRAYERS[it.k].title:`${B[it.b].name} ${it.c}장`;
+ const t=P.done?`${P.n}일차 통독 완료`:!it?'':it.t==='pr'?PRAYERS[it.k].title:`${B[it.b].name} ${it.c}장`;
  const ico=P.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>';
  return `<div id="mini" class="mini" style="${secVars(daySec(P.n))}"><button class="mt" data-open aria-label="크게 보기"><b>${esc(t)}</b><span>${P.n}일째 · ${P.done?'눌러서 마무리':'눌러서 크게 보기'}</span></button>${P.done?'':`<button class="mp" data-toggle aria-label="${P.playing?'일시 정지':'이어서 통독'}">${ico}</button><button class="mx" data-next aria-label="다음으로 넘기기">다음</button>`}<button class="mx" data-stop aria-label="통독 끝내기">✕</button></div>`;
 }
@@ -619,7 +619,7 @@ function drawPlay(){
  if(stg===0){sn=PN[it.k];title=PRAYERS[it.k].title;body=PRAYERS[it.k].text}
  else if(stg===1){sn=`성경 봉독 · ${ci} / ${chs.length}장`;title=`${B[it.b].name} ${it.c}장`;const left=chs.slice(ci-1).reduce((t,x)=>t+(S.dur[x.b+':'+x.c]||(x.b==='시편'?150:360)),0);detail=P.note||`오늘 남은 시간 약 ${Math.max(1,Math.round(left/60/S.speed))}분`}
  else if(stg===2){sn=PN[it.k];title=PRAYERS[it.k].title;body=PRAYERS[it.k].text}
- else{sn='오늘 분량 끝';title=isRead(n)?'통독을 마쳤어요':'기도까지 모두 끝났어요';detail=isRead(n)?'수고하셨어요! 읽은 날에 표시했어요.':`봉독 파일이 없던 장이 ${P.missing}장 있어서 읽은 날로 표시하지 않았어요.`}
+ else{sn=isRead(n)?`${n}일차 통독 완료`:`${n}일차 기도 마침`;title=isRead(n)?'성경 통독을 마쳤습니다':'기도까지 모두 끝났어요';detail=isRead(n)?'오늘도 주님의 말씀 속에서 평화로운 하루 되시길 기원합니다.':`봉독 파일이 없던 장이 ${P.missing}장 있어서 읽은 날로 표시하지 않았어요.`}
  const steps=['성호경','시작 기도','성경 봉독','마침 기도','성호경'].map((l,i)=>`<div class="${i<si?'done':i===si?'on':''}"><i></i><span>${l}</span></div>`).join('');
  $('#play').style.cssText=secVars(daySec(n));
  $('#play').innerHTML=`<div class="in">
