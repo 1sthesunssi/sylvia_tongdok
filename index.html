@@ -474,8 +474,13 @@ function daySheet(n){
 const au=new Audio();au.preload='auto';
 let P=null,wake=null;
 const voices=()=>speechSynthesis.getVoices().filter(v=>/ko/i.test(v.lang));
-function speak(text,onend){
- try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\n/g,' '));u.lang='ko-KR';const v=voices();const pick=v.find(x=>/google/i.test(x.name))||v.find(x=>/samsung/i.test(x.name))||v[0];if(pick)u.voice=pick;u.rate=0.92;u.onend=onend;u.onerror=()=>onend&&onend();speechSynthesis.speak(u);return u}catch(e){setTimeout(()=>onend&&onend(),500)}
+let spTok=0;
+function hush(){spTok++;try{speechSynthesis.cancel()}catch(e){}}
+/* 성호경: 천천히, 구절마다 쉼 */
+const SIGN_PARTS=[['성부와',350],['성자와',350],['성령의 이름으로.',800],['아멘.',0]];
+function speakSlow(parts,rate,onend){const tk=++spTok;let i=0;const go=()=>{if(tk!==spTok)return;if(i>=parts.length){onend&&onend();return}const [t,g]=parts[i++];speak(t,()=>{if(tk!==spTok)return;setTimeout(go,g)},rate)};go()}
+function speak(text,onend,rate){
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\n/g,' '));u.lang='ko-KR';const v=voices();const pick=v.find(x=>/google/i.test(x.name))||v.find(x=>/samsung/i.test(x.name))||v[0];if(pick)u.voice=pick;u.rate=rate||0.92;u.onend=onend;u.onerror=()=>onend&&onend();speechSynthesis.speak(u);return u}catch(e){setTimeout(()=>onend&&onend(),500)}
 }
 /* ---------- google drive (읽기만, 폰에 저장 안 함) ---------- */
 const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
@@ -542,15 +547,15 @@ const bmSave=()=>{if(!P||P.done)return false;const it=P.q[P.i];if(!it||it.t!=='c
 const bmClear=n=>{if(S.bm&&S.bm[n]){delete S.bm[n];save()}};
 const bmText=n=>{const m=S.bm&&S.bm[n];if(!m)return '';const x=chList(n)[m.c];return x?`${B[x[0]].name} ${x[1]}장 ${Math.floor(m.t/60)}:${String(m.t%60).padStart(2,'0')}`:''};
 function startPlay(n,resume){
- document.getElementById('sheet')?.remove();if(P){bmSave();driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}}
+ document.getElementById('sheet')?.remove();if(P){bmSave();driveClear();au.pause();hush()}
  const m=resume&&S.bm&&S.bm[n];if(!m)bmClear(n);
  const q=(m?[]:[{t:'pr',k:'signS'},{t:'pr',k:'before'}]).concat(chList(n).slice(m?m.c:0).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'},{t:'pr',k:'signE'}]);
  P={n,q,i:0,playing:true,missing:0,played:0,done:false,url:null,resumeT:m?m.t:0};
  P.prep=drivePrepare(n);$('#play').classList.remove('hide');lockOn();step();
 }
-function stopPlay(){const bt=bmSave()&&P?bmText(P.n):'';if(bt)toast('멈춘 곳을 기억했어요 · '+bt);driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
+function stopPlay(){const bt=bmSave()&&P?bmText(P.n):'';if(bt)toast('멈춘 곳을 기억했어요 · '+bt);driveClear();au.pause();hush();lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
 async function step(){
- if(!P)return;const it=P.q[P.i];au.pause();try{speechSynthesis.cancel()}catch(e){}
+ if(!P)return;const it=P.q[P.i];au.pause();hush()
  if(P.url){URL.revokeObjectURL(P.url);P.url=null}
  P.playing=true;P.note='';drawPlay();
  if(!it){finish();return}
@@ -558,7 +563,7 @@ async function step(){
   if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;bmClear(P.n);if(!P.missing){S.read[P.n]=Date.now();save()}}
   const rec=prayerRec[it.k];
   if(rec&&rec.blob){P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;au.play().catch(()=>{P.playing=false;drawPlay()});media(PRAYERS[it.k].title)}
-  else speak(PRAYERS[it.k].text,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});
+  else{const dn=()=>{if(P&&P.q[P.i]===it&&P.playing)next()};if(it.k==='signS'||it.k==='signE')speakSlow(SIGN_PARTS,0.72,dn);else speak(PRAYERS[it.k].text,dn)}
   return;
  }
  const rt=P.resumeT;P.resumeT=0;
@@ -584,7 +589,7 @@ function finish(){P.done=true;P.playing=false;lockOff();drawPlay();render()}
 function toggle(){
  if(!P)return;const it=P.q[P.i];
  if(P.done){startPlay(P.n);return}
- if(P.playing){P.playing=false;if(au.src&&!au.paused)au.pause();else try{speechSynthesis.cancel()}catch(e){}}
+ if(P.playing){P.playing=false;if(au.src&&!au.paused)au.pause();else hush()}
  else{P.playing=true;if(it&&(it.t==='ch'||prayerRec[it.k])&&au.src&&!P.note)au.play().catch(()=>{});else step()}
  drawPlay();
 }
