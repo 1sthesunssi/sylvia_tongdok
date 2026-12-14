@@ -259,7 +259,7 @@ const parseName=fn=>{
 
 /* ---------- routing / rendering ---------- */
 const TABS=[['today','오늘'],['plan','일정표'],['note','소감']];
-let tab='today',planFilter=-1,noteDay=null,planView='list',planMiss=false;
+let tab='today',planFilter=-1,noteDay=null,planMiss=false;
 const route=()=>{let h=location.hash.slice(1);if(h==='progress'){h='plan';planMiss=true}tab=['today','plan','note','setup','info'].includes(h)?h:'today';render()};
 addEventListener('hashchange',route);
 
@@ -292,8 +292,8 @@ function planHTML(){
  <div class="stats"><div><b>${readCount()}</b><span>읽은 날</span></div><div><b style="color:var(--missInk)">${ms.length}</b><span>못 읽은 날</span></div><div><b>${streak()}</b><span>연속 일수</span></div></div>
  ${ms.length?`<button class="misscard" data-missopen style="margin-top:12px"><span><b>못 읽은 날 ${ms.length}일</b> · ${planMiss?'목록 닫기':'눌러서 골라 읽기'}</span><span style="transform:rotate(${planMiss?-90:90}deg);display:flex">${chev}</span></button>
  ${planMiss?`<div class="mlist" style="margin-top:10px">${ms.map(n=>`<div class="mitem" style="${secVars(daySec(n))}"><span><b>${n}일째</b> · ${fmtS(dayDate(n))}<br><span class="muted">${esc(dayTitle(n))}</span></span><button class="btn sec small" data-play="${n}">통독</button></div>`).join('')}</div>`:''}`:''}
- <div class="seg"><button class="${planView==='list'?'on':''}" data-pview="list">목록</button><button class="${planView==='grid'?'on':''}" data-pview="grid">한눈에</button></div>`;
- if(planView==='grid'){
+ <div class="seg"><button class="${(S.planView||'grid')==='list'?'on':''}" data-pview="list">목록</button><button class="${(S.planView||'grid')==='grid'?'on':''}" data-pview="grid">한눈에</button></div>`;
+ if((S.planView||'grid')==='grid'){
   const cells=PLAN.map((d,i)=>{const n=i+1,sc=SEC[daySec(n)],dk=dark.matches,c=dk?sc.d:sc.c;
    const bg=isRead(n)?c:(st&&n<t?'var(--miss)':(dk?'color-mix(in srgb,'+sc.d+' 22%,transparent)':sc.t));
    const bd=n===t?`;outline:2px solid ${c};outline-offset:1px`:'';
@@ -650,7 +650,7 @@ document.addEventListener('click',async e=>{
  if(d.prevch!==undefined){if(!P)return;const cur=P.i;let j=cur-1;if(au.currentTime>5&&P.q[cur]&&P.q[cur].t==='ch'){au.currentTime=0;return}while(j>0&&P.q[j].t!=='ch')j--;if(j>0&&P.q[j].t==='ch'){P.i=j;step()}else{au.currentTime=0}return}
  if(d.speed){S.speed=+d.speed;save();au.playbackRate=P&&P.q[P.i]&&P.q[P.i].t==='ch'?S.speed:au.playbackRate;P?drawPlay():render();return}
  if(d.filter){planFilter=+d.filter;render();return}
- if(d.pview){planView=d.pview;render.scrolled=0;render();return}
+ if(d.pview){S.planView=d.pview;save();render.scrolled=0;render();return}
  if(d.missopen!==undefined){planMiss=!planMiss;render();return}
  if(d.mark){const n=+d.mark;if(isRead(n))delete S.read[n];else S.read[n]=Date.now();save();document.getElementById('sheet')?.remove();P?drawPlay():render();return}
  if(d.notefor){noteDay=+d.notefor;document.getElementById('sheet')?.remove();if(P)stopPlay();location.hash='note';render();return}
