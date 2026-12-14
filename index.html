@@ -209,6 +209,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const KEY='tongdok.v1';
 let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light',bm:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!S.gFolder)S.gFolder='1tYHMFn8EYfr9NdT1OEvuNWN9y5VHRob6';
+if(!S.gClientId)S.gClientId='1008634777540-8c6i2rd95ocis81ebmos29snn3m39q5e.apps.googleusercontent.com';
 applyTheme();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 화면에서는 기록이 저장되지 않아요')}};
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
