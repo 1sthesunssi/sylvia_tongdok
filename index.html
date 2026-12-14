@@ -539,7 +539,7 @@ const bmText=n=>{const m=S.bm&&S.bm[n];if(!m)return '';const x=chList(n)[m.c];re
 function startPlay(n,resume){
  document.getElementById('sheet')?.remove();if(P){bmSave();driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}}
  const m=resume&&S.bm&&S.bm[n];if(!m)bmClear(n);
- const q=[{t:'pr',k:'signS'},{t:'pr',k:'before'}].concat(chList(n).slice(m?m.c:0).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'},{t:'pr',k:'signE'}]);
+ const q=(m?[]:[{t:'pr',k:'signS'},{t:'pr',k:'before'}]).concat(chList(n).slice(m?m.c:0).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'},{t:'pr',k:'signE'}]);
  P={n,q,i:0,playing:true,missing:0,played:0,done:false,url:null,resumeT:m?m.t:0};
  P.prep=drivePrepare(n);$('#play').classList.remove('hide');lockOn();step();
 }
