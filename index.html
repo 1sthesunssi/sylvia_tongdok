@@ -276,7 +276,7 @@ function todayHTML(){
  <h1 class="portion">${PLAN[n-1].map(s=>`${esc(B[s[0]].name)} ${chLabel(s)}`).join('<br>')}</h1>
  <p class="sub" style="margin-top:8px">${chList(n).length}장 · 약 ${estMin(n)}분${r?' · ✓ 읽었어요':''}</p>
  <div class="center">
-  <button class="big ${r?'done':''}" data-play="${n}" aria-label="${n}일째 분량 통독 시작">${playIco}<span>${r?'다시 통독':'통독 시작'}</span></button>
+  ${P&&!P.done&&P.n===n?`<button class="big" data-open aria-label="지금 통독 중, 크게 보기">${playIco}<span>통독 중</span></button>`:`<button class="big ${r?'done':''}" data-play="${n}" aria-label="${n}일째 분량 통독 시작">${playIco}<span>${r?'다시 통독':'통독 시작'}</span></button>`}
   <p class="flow">시작 기도 → 성경 봉독 → 마침 기도<br>한 번 누르면 끝까지 이어서 나와요</p>
   <div class="verse"><p>“${esc(v[0])}”</p><p>${esc(v[1])} · 오늘의 말씀</p></div>
  </div>
@@ -441,7 +441,7 @@ async function shareCard(d,ts){
 function sheet(html){const s=document.createElement('div');s.id='sheet';s.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}<button class="btn soft" data-close>닫기</button></div>`;s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.remove()});document.body.appendChild(s);return s}
 function daySheet(n){
  const s=sheet(`<p class="muted">${n}일째 · ${fmt(dayDate(n))}</p><h3 style="font-size:22px;line-height:1.35" >${esc(dayTitle(n))}</h3><p class="muted">${chList(n).length}장 · 약 ${estMin(n)}분 · ${isRead(n)?'✓ '+fmtD(S.read[n])+'에 통독':'아직 안 읽음'}</p>
- <button class="btn sec" data-play="${n}" style="${secVars(daySec(n))}">이날 통독하기</button>
+ ${P&&!P.done&&P.n===n?`<button class="btn sec" data-open style="${secVars(daySec(n))}">지금 통독 중 · 크게 보기</button>`:`<button class="btn sec" data-play="${n}" style="${secVars(daySec(n))}">${P&&!P.done?'이날 통독하기 (지금 통독은 멈춰요)':isRead(n)?'이날 다시 통독하기':'이날 통독하기'}</button>`}
  <button class="btn soft" data-mark="${n}">${isRead(n)?'읽음 표시 지우기':'읽은 날로 표시 (종이 성경으로 읽었을 때)'}</button>
  <button class="btn soft" data-notefor="${n}">이날 소감 남기기</button>`);
 }
@@ -541,7 +541,7 @@ async function step(){
  media(`${B[it.b].name} ${it.c}장`);
 }
 function minPlay(){if(!P)return;P.min=true;$('#play').classList.add('hide');render()}
-function openPlay(){if(!P)return;P.min=false;$('#play').classList.remove('hide');drawPlay();render()}
+function openPlay(){if(!P)return;document.getElementById('sheet')?.remove();P.min=false;$('#play').classList.remove('hide');drawPlay();render()}
 function miniHTML(){
  if(!P)return '';const it=P.q[P.i];
  const t=P.done?'오늘 분량 끝':!it?'':it.t==='pr'?PRAYERS[it.k].title:`${B[it.b].name} ${it.c}장`;
