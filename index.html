@@ -625,7 +625,7 @@ function drawPlay(){
  $('#play').innerHTML=`<div class="in">
  <div class="row" style="flex:none"><button class="row sub" data-min aria-label="작게 하고 메뉴 보기 (통독은 계속돼요)" style="justify-content:flex-start;gap:6px;min-height:44px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}일째 · ${esc(dayShort(n))}</button>${stg<3?'<button class="endbtn" data-stop>끝내기</button>':''}</div>
  <div class="steps">${steps}</div>
- <div class="stage${body?' pr':''}"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘 분량을 읽은 날로 표시해요'}</p>`:''}
+ <div class="stage${body?' pr':''}"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘을 읽은 날로 표시해요'}</p>`:''}
  ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 후기 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
  ${stg===1?`<div class="seekbox"><input type="range" id="pseek" class="seek" min="0" max="1000" step="1" value="0" aria-label="봉독 위치, 밀어서 옮기기"><div class="row muted"><span id="ptime">0:00</span><span id="pdur"></span></div></div>`:''}
  ${stg===1?`<div class="spdrow"><span class="sub">속도</span><div class="speeds">${SPEEDS.map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}">${v===1?'1.0':v}배</button>`).join('')}</div></div>`:''}
@@ -702,7 +702,7 @@ document.addEventListener('click',async e=>{
  if(t.tagName==='TR'||t.closest('.cells')){if(d.day)daySheet(+d.day);return}
  switch(t.id){
   case 'micBtn':micToggle();break;
-  case 'noteSave':{const v=$('#noteText').value.trim();if(!v){toast('적은 내용이 없어요');break}const n=noteDay||todayIdx();(S.notes[n]=S.notes[n]||[]).push({ts:Date.now(),text:v});save();toast(`✓ ${n}일째 분량에 저장했어요`);render();break}
+  case 'noteSave':{const v=$('#noteText').value.trim();if(!v){toast('적은 내용이 없어요');break}const n=noteDay||todayIdx();(S.notes[n]=S.notes[n]||[]).push({ts:Date.now(),text:v});save();toast(`✓ ${n}일차 후기로 저장했어요`);render();break}
   case 'tgVerse':S.showVerse=!S.showVerse;save();render();break;
   case 'tgAwake':S.keepAwake=!S.keepAwake;save();render();break;
   case 'clearFiles':{const s=sheet(`<h3 style="font-size:20px">봉독 음성 파일 ${fileKeys.size}개를 모두 지울까요?</h3><p class="muted">지우면 다시 가져와야 해요. 읽은 날과 후기는 그대로예요.</p><button class="btn sec" id="clearYes">모두 지우기</button>`);s.querySelector('#clearYes').onclick=async()=>{try{await idb('files','readwrite',x=>x.clear());fileKeys.clear()}catch(e){}s.remove();render()};break}
