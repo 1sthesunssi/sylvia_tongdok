@@ -1,0 +1,18 @@
+{
+ "name": "출근길 성경 통독",
+ "short_name": "성경 통독",
+ "start_url": "./#today",
+ "scope": "./",
+ "display": "standalone",
+ "background_color": "#FFFFFF",
+ "theme_color": "#4A3D7A",
+ "lang": "ko",
+ "icons": [
+  {
+   "src": "icon.svg",
+   "sizes": "any",
+   "type": "image/svg+xml",
+   "purpose": "any"
+  }
+ ]
+}

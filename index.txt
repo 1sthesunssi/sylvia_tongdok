@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>출근길 성경 통독</title>
+<meta name="claude:search" content="한 사람이 쓰는 365일 성경 통독 앱입니다. 한 번 누르면 시작 기도, 그날 분량의 성경 봉독 음성, 마침 기도가 이어서 나오고, 통독 일정표와 진도, 못 읽은 날, 말로 남기는 소감 노트가 있습니다. 성경 구간마다 색이 다르고 폴드폰의 접은 화면과 펼친 화면에 맞춰집니다. 성경 읽기표, 오디오 성경, 통독 플래너와 비슷합니다.">
+<meta name="theme-color" content="#4A3D7A">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234A3D7A'/%3E%3Cpath d='M14 20c6-3 12-3 18 1 6-4 12-4 18-1v26c-6-3-12-3-18 1-6-4-12-4-18-1z' fill='none' stroke='white' stroke-width='3' stroke-linejoin='round'/%3E%3Cpath d='M32 21v26M32 10v8M28 14h8' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500&display=swap">
+<style>:root{color-scheme:light dark;--brand:#4A3D7A;--bg:#FFFFFF;--ink:#1C1B22;--sub:#5F5C6B;--soft:#F3F1F8;--line:#ECEAF2;--track:#EEECF4;--miss:#E8A85C;--missInk:#7A4A12;--missBg:#FBF4EC;--card:#FAF7F8;--sec:#B23A48;--tint:#FBEBED;--onsec:#FFFFFF}
+@media(prefers-color-scheme:dark){:root{--brand:#B6A8EA;--bg:#14131A;--ink:#F4F2FA;--sub:#A9A6B6;--soft:#24222D;--line:#2A2834;--track:#33313D;--missInk:#F0C08A;--missBg:#2D2419;--card:#1D1B24;--onsec:#14131A}}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+a{color:inherit;text-decoration:none}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+.serif{font-family:'Noto Serif KR',serif}
+.sub{color:var(--sub)}
+.hide{display:none!important}
+/* layout */
+.wrap{max-width:600px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0}
+.top{display:flex;justify-content:space-between;align-items:center;padding:20px 22px 0;gap:10px}
+.top .date{font-size:15px;color:var(--sub)}
+.pill{font-size:13px;color:var(--sub);background:var(--soft);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.iconbtn{display:flex;padding:10px;border-radius:12px;min-width:44px;min-height:44px;align-items:center;justify-content:center}
+.main{flex:1;display:flex;flex-direction:column;padding:0 22px}
+.tabs{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:4px 8px calc(4px + env(safe-area-inset-bottom))}
+.tabs a{font-size:15px;color:var(--sub);padding:14px 12px;min-width:60px;text-align:center}
+.tabs a.on{color:var(--brand);font-weight:700}
+.toptabs{display:none}
+.pane2{display:none}
+@media(min-width:760px){
+ .wrap{max-width:none;display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);grid-template-rows:auto 1fr;height:100dvh;min-height:0}
+ .top{grid-column:1/3;padding:14px 28px;border-bottom:1px solid var(--line)}
+ .toptabs{display:flex;gap:4px}
+ .toptabs a{padding:10px 16px;border-radius:999px;font-size:15px;color:var(--sub)}
+ .toptabs a.on{background:var(--soft);color:var(--brand);font-weight:700}
+ .main{overflow:auto;padding:18px 28px 18px;border-right:1px solid var(--line)}
+ .pane2{display:block;overflow:auto;padding:18px 28px 28px}
+ .tabs{display:none}
+ .main .tabview{display:none}
+ .main .todayview{display:flex!important}
+}
+/* today */
+.todayview{flex:1;display:flex;flex-direction:column;padding-bottom:16px}
+.kicker{font-size:16px;font-weight:500;color:var(--sec);margin-top:22px}
+.portion{font-size:32px;line-height:1.25;font-weight:700;margin-top:6px}
+.center{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:18px 0;min-height:300px}
+.big{width:min(196px,48vw);aspect-ratio:1;border-radius:50%;background:var(--sec);color:var(--onsec);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 32px color-mix(in srgb,var(--sec) 30%,transparent);font-size:22px;font-weight:700}
+.big svg{width:30%;height:auto}
+.big.done{background:var(--tint);color:var(--sec);box-shadow:none}
+.flow{font-size:15px;color:var(--sub);text-align:center;line-height:1.6}
+.verse{padding:12px 18px;border-radius:14px;background:var(--card);text-align:center;max-width:420px}
+.verse p:first-child{font-family:'Noto Serif KR',serif;font-size:16px;line-height:1.65}
+.verse p:last-child{font-size:13px;color:var(--sec);margin-top:2px}
+.misscard{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--missBg);border-radius:16px;padding:14px 18px;color:var(--missInk);font-size:15px;line-height:1.5;text-align:left;width:100%}
+.infocard{background:var(--soft);border-radius:16px;padding:14px 18px;font-size:15px;line-height:1.5}
+.bar{height:8px;background:var(--track);border-radius:999px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--sec);border-radius:999px}
+.prog{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.prog div:first-child{display:flex;justify-content:space-between;font-size:14px;color:var(--sub)}
+/* generic */
+.h2{font-size:22px;font-weight:700;margin:22px 0 4px}
+.lead{font-size:15px;color:var(--sub);margin-bottom:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
+.chip{padding:9px 14px;border-radius:999px;background:var(--soft);font-size:14px;min-height:40px}
+.chip.on{background:var(--c,var(--brand));color:#fff}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;font-size:16px}
+@media(prefers-color-scheme:dark){.btn{color:#14131A}.chip.on{color:#14131A}}
+.btn.soft{background:var(--soft);color:var(--ink)}
+.btn.sec{background:var(--sec);color:var(--onsec)}
+.btn.small{min-height:40px;padding:0 14px;font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.muted{font-size:13px;color:var(--sub)}
+/* plan */
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{font-size:13px;font-weight:500;text-align:left;padding:10px 8px;position:sticky;top:0;background:var(--bg);color:var(--sub);border-bottom:2px solid var(--line)}
+td{padding:11px 8px;border-bottom:1px solid var(--line)}
+tr.click{cursor:pointer}
+tr.today td{background:var(--tint)}
+td.dn{width:52px;color:var(--sub);font-size:14px}
+td.dt{width:82px;color:var(--sub);font-size:14px;white-space:nowrap}
+td.ck{width:36px;text-align:center}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;vertical-align:1px}
+/* progress */
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 16px}
+.stats div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.stats b{display:block;font-size:24px}
+.stats span{font-size:13px;color:var(--sub)}
+.cells{display:grid;grid-template-columns:repeat(auto-fill,minmax(17px,1fr));gap:4px}
+.cells button{aspect-ratio:1;border-radius:4px;padding:0}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--sub);margin:12px 0}
+.mlist{display:flex;flex-direction:column;gap:8px}
+.mitem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:14px;background:var(--missBg)}
+/* note */
+.mic{width:112px;height:112px;border-radius:50%;background:var(--sec);color:var(--onsec);display:flex;align-items:center;justify-content:center;margin:12px auto 6px}
+.mic.rec{animation:pulse 1.4s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--sec) 50%,transparent)}100%{box-shadow:0 0 0 22px transparent}}
+@media(prefers-reduced-motion:reduce){.mic.rec{animation:none;outline:4px solid var(--sec)}}
+textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--bg);font-size:16px;line-height:1.6;resize:vertical}
+input[type=date],input[type=text],input[type=url]{font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);min-height:44px;width:100%}
+.note{padding:14px 0;border-bottom:1px solid var(--line)}
+.note p.t{white-space:pre-wrap;font-size:15px;line-height:1.65;margin-top:4px}
+/* toggle */
+.tg{position:relative;width:52px;height:32px;border-radius:999px;background:var(--track);flex:none}
+.tg i{position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--brand)}.tg.on i{left:23px}
+/* play */
+#play{position:fixed;inset:0;background:var(--bg);z-index:20;display:flex;justify-content:center;overflow:auto}
+#play .in{width:100%;max-width:560px;min-height:100%;display:flex;flex-direction:column;padding:calc(18px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom))}
+.steps{display:flex;gap:8px;margin-top:14px}
+.steps div{flex:1;display:flex;flex-direction:column;gap:8px;font-size:14px;color:var(--sub)}
+.steps i{height:6px;border-radius:999px;background:var(--track)}
+.steps .on i,.steps .done i{background:var(--sec)}
+.steps .on{color:var(--ink);font-weight:700}
+.stage{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:12px;padding:20px 0;min-height:220px}
+.stage h1{font-size:clamp(30px,8vw,40px);line-height:1.25;white-space:pre-line}
+.stage .sn{font-size:17px;font-weight:500;color:var(--sec)}
+.prayer{font-family:'Noto Serif KR',serif;font-size:16px;line-height:1.75;white-space:pre-line;color:var(--sub);max-width:460px}
+.speeds{display:flex;gap:6px}
+.speeds button{width:60px;height:44px;border-radius:12px;background:var(--soft);font-weight:700;font-size:15px}
+.speeds button.on{background:var(--sec);color:var(--onsec)}
+.ctrls{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.ctrls .s{width:76px;height:76px;border-radius:50%;background:var(--soft);font-weight:700;font-size:15px}
+.ctrls .p{width:140px;height:140px;border-radius:50%;background:var(--sec);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 28px color-mix(in srgb,var(--sec) 30%,transparent)}
+/* sheet */
+#sheet{position:fixed;inset:0;z-index:30;background:rgba(10,8,20,.45);display:flex;align-items:flex-end;justify-content:center}
+#sheet .box{width:100%;max-width:560px;background:var(--bg);border-radius:22px 22px 0 0;padding:22px 22px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+#sheet .box .btn{width:100%}
+/* splash */
+#splash{position:fixed;inset:0;z-index:40;background:linear-gradient(160deg,#5B4B93 0%,#3A2F63 100%);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;gap:14px;cursor:pointer;transition:opacity .4s}
+#splash h1{font-family:'Noto Serif KR',serif;font-size:34px;font-weight:500;margin-top:8px}
+#splash .s1{font-size:16px;opacity:.85}
+#splash .vc{margin-top:22px;background:rgba(255,255,255,.12);border-radius:18px;padding:16px 20px;max-width:420px}
+#splash .vc .k{font-size:13px;opacity:.8}
+#splash .vc .v{font-family:'Noto Serif KR',serif;font-size:18px;line-height:1.7;margin-top:6px}
+#splash .vc .r{font-size:13px;opacity:.85;margin-top:4px}
+#splash .ft{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:13px;opacity:.75}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;max-width:90vw}
+.prayerCard{background:var(--tint);border-radius:20px;padding:18px 18px;width:100%;max-width:560px;max-height:46vh;overflow-y:auto;box-sizing:border-box}
+.prayerCard .prayer{font-size:18px;line-height:1.75;color:var(--ink,inherit);margin:0 auto;text-align:center}
+@media (min-width:760px){.prayerCard .prayer{font-size:21px;line-height:1.85}}
+</style></head><body><div id="splash"></div><div id="app"></div><div id="play" class="hide"></div><script>const BOOKS=[["창세","창세기",50,0,101],["탈출","탈출기",40,0,102],["레위","레위기",27,0,103],["민수","민수기",36,0,104],["신명","신명기",34,0,105],["여호","여호수아기",24,1,106],["판관","판관기",21,1,107],["룻","룻기",4,1,108],["1사무","사무엘기 상권",31,1,109],["2사무","사무엘기 하권",24,1,110],["1열왕","열왕기 상권",22,1,111],["2열왕","열왕기 하권",25,1,112],["1역대","역대기 상권",29,1,113],["2역대","역대기 하권",36,1,114],["에즈","에즈라기",10,1,115],["느헤","느헤미야기",13,1,116],["토빗","토빗기",14,1,117],["유딧","유딧기",16,1,118],["에스","에스테르기",10,1,119],["1마카","마카베오기 상권",16,1,120],["2마카","마카베오기 하권",15,1,121],["욥","욥기",42,2,122],["시편","시편",150,2,123],["잠언","잠언",31,2,124],["코헬","코헬렛",12,2,125],["아가","아가",8,2,126],["지혜","지혜서",19,2,127],["집회","집회서",51,2,128],["이사","이사야서",66,3,129],["예레","예레미야서",52,3,130],["애가","애가",5,3,131],["바룩","바룩서",6,3,132],["에제","에제키엘서",48,3,133],["다니","다니엘서",14,3,134],["호세","호세아서",14,3,135],["요엘","요엘서",4,3,136],["아모","아모스서",9,3,137],["오바","오바드야서",1,3,138],["요나","요나서",4,3,139],["미카","미카서",7,3,140],["나훔","나훔서",3,3,141],["하바","하바쿡서",3,3,142],["스바","스바니야서",3,3,143],["하까","하까이서",2,3,144],["즈카","즈카르야서",14,3,145],["말라","말라키서",3,3,146],["마태","마태오 복음서",28,4,147],["마르","마르코 복음서",16,4,148],["루카","루카 복음서",24,4,149],["요한","요한 복음서",21,4,150],["사도","사도행전",28,4,151],["로마","로마 신자들에게 보낸 서간",16,4,152],["1코린","코린토 신자들에게 보낸 첫째 서간",16,4,153],["2코린","코린토 신자들에게 보낸 둘째 서간",13,4,154],["갈라","갈라티아 신자들에게 보낸 서간",6,4,155],["에페","에페소 신자들에게 보낸 서간",6,4,156],["필리","필리피 신자들에게 보낸 서간",4,4,157],["콜로","콜로새 신자들에게 보낸 서간",4,4,158],["1테살","테살로니카 신자들에게 보낸 첫째 서간",5,4,159],["2테살","테살로니카 신자들에게 보낸 둘째 서간",3,4,160],["1티모","티모테오에게 보낸 첫째 서간",6,4,161],["2티모","티모테오에게 보낸 둘째 서간",4,4,162],["티토","티토에게 보낸 서간",3,4,163],["필레","필레몬에게 보낸 서간",1,4,164],["히브","히브리인들에게 보낸 서간",13,4,165],["야고","야고보 서간",5,4,166],["1베드","베드로의 첫째 서간",5,4,167],["2베드","베드로의 둘째 서간",3,4,168],["1요한","요한의 첫째 서간",5,4,169],["2요한","요한의 둘째 서간",1,4,170],["3요한","요한의 셋째 서간",1,4,171],["유다","유다 서간",1,4,172],["묵시","요한 묵시록",22,4,173]];
+const PLAN=[[["창세",1,5]],[["창세",6,11]],[["창세",12,17]],[["창세",18,21]],[["창세",22,24]],[["창세",25,27]],[["창세",28,30]],[["창세",31,33]],[["창세",34,36]],[["창세",37,39]],[["창세",40,41]],[["창세",42,43]],[["창세",44,46]],[["창세",47,50]],[["탈출",1,4]],[["탈출",5,8]],[["탈출",9,12]],[["탈출",13,15]],[["탈출",16,19]],[["탈출",20,23]],[["탈출",24,27]],[["탈출",28,30]],[["탈출",31,34]],[["탈출",35,37]],[["탈출",38,40]],[["레위",1,5]],[["레위",6,9]],[["레위",10,13]],[["레위",14,15]],[["레위",16,19]],[["레위",20,22]],[["레위",23,25]],[["레위",26,27]],[["민수",1,3]],[["민수",4,6]],[["민수",7,8]],[["민수",9,11]],[["민수",12,14]],[["민수",15,17]],[["민수",18,20]],[["민수",21,23]],[["민수",24,27]],[["민수",28,32]],[["민수",33,36]],[["신명",1,3]],[["신명",4,6]],[["신명",7,9]],[["신명",10,13]],[["신명",14,17]],[["신명",18,22]],[["신명",23,26]],[["신명",27,28]],[["신명",29,31]],[["신명",32,34]],[["여호",1,5]],[["여호",6,9]],[["여호",10,13]],[["여호",14,17]],[["여호",18,21]],[["여호",22,24]],[["판관",1,3]],[["판관",4,6]],[["판관",7,8]],[["판관",9,11]],[["판관",12,15]],[["판관",16,18]],[["판관",19,21]],[["룻",1,4]],[["1사무",1,3]],[["1사무",4,8]],[["1사무",9,12]],[["1사무",13,14]],[["1사무",15,17]],[["1사무",18,20]],[["1사무",21,24]],[["1사무",25,27]],[["1사무",28,31]],[["2사무",1,3]],[["2사무",4,7]],[["2사무",8,11]],[["2사무",12,13]],[["2사무",14,16]],[["2사무",17,18]],[["2사무",19,21]],[["2사무",22,24]],[["1열왕",1,2]],[["1열왕",3,6]],[["1열왕",7,9]],[["1열왕",10,12]],[["1열왕",13,15]],[["1열왕",16,18]],[["1열왕",19,20]],[["1열왕",21,22]],[["2열왕",1,3]],[["2열왕",4,5]],[["2열왕",6,8]],[["2열왕",9,10]],[["2열왕",11,13]],[["2열왕",14,16]],[["2열왕",17,18]],[["2열왕",19,21]],[["2열왕",22,25]],[["1역대",1,4]],[["1역대",5,7]],[["1역대",8,11]],[["1역대",12,16]],[["1역대",17,21]],[["1역대",22,26]],[["1역대",27,29]],[["2역대",1,5]],[["2역대",6,8]],[["2역대",9,13]],[["2역대",14,18]],[["2역대",19,23]],[["2역대",24,26]],[["2역대",27,30]],[["2역대",31,33]],[["2역대",34,36]],[["에즈",1,4]],[["에즈",5,7]],[["에즈",8,10]],[["느헤",1,4]],[["느헤",5,7]],[["느헤",8,10]],[["느헤",11,13]],[["토빗",1,3]],[["토빗",4,6]],[["토빗",7,11]],[["토빗",12,14]],[["유딧",1,5]],[["유딧",6,8]],[["유딧",9,12]],[["유딧",13,16]],[["에스",1,3]],[["에스",4,6]],[["에스",7,10]],[["1마카",1,2]],[["1마카",3,4]],[["1마카",5,6]],[["1마카",7,8]],[["1마카",9,10]],[["1마카",11,12]],[["1마카",13,14]],[["1마카",15,16]],[["2마카",1,3]],[["2마카",4,5]],[["2마카",6,7]],[["2마카",8,10]],[["2마카",11,13]],[["2마카",14,15]],[["욥",1,5]],[["욥",6,9]],[["욥",10,14]],[["욥",15,18]],[["욥",19,22]],[["욥",23,28]],[["욥",29,32]],[["욥",33,36]],[["욥",37,39]],[["욥",40,42]],[["시편",1,9]],[["시편",10,18]],[["시편",19,27]],[["시편",28,34]],[["시편",35,39]],[["시편",40,46]],[["시편",47,54]],[["시편",55,63]],[["시편",64,68]],[["시편",69,73]],[["시편",74,78]],[["시편",79,86]],[["시편",87,92]],[["시편",93,101]],[["시편",102,105]],[["시편",106,109]],[["시편",110,118]],[["시편",119,119]],[["시편",120,132]],[["시편",133,142]],[["시편",143,150]],[["잠언",1,5]],[["잠언",6,10]],[["잠언",11,14]],[["잠언",15,17]],[["잠언",18,21]],[["잠언",22,24]],[["잠언",25,28]],[["잠언",29,31]],[["코헬",1,4]],[["코헬",5,8]],[["코헬",9,12]],[["아가",1,4]],[["아가",5,8]],[["지혜",1,5]],[["지혜",6,9]],[["지혜",10,13]],[["지혜",14,16]],[["지혜",17,19]],[["집회",1,3]],[["집회",4,7]],[["집회",8,11]],[["집회",12,15]],[["집회",16,18]],[["집회",19,22]],[["집회",23,25]],[["집회",26,29]],[["집회",30,33]],[["집회",34,37]],[["집회",38,40]],[["집회",41,44]],[["집회",45,47]],[["집회",48,51]],[["이사",1,4]],[["이사",5,7]],[["이사",8,10]],[["이사",11,15]],[["이사",16,21]],[["이사",22,25]],[["이사",26,28]],[["이사",29,31]],[["이사",32,36]],[["이사",37,39]],[["이사",40,42]],[["이사",43,44]],[["이사",45,47]],[["이사",48,50]],[["이사",51,54]],[["이사",55,58]],[["이사",59,62]],[["이사",63,66]],[["예레",1,3]],[["예레",4,5]],[["예레",6,8]],[["예레",9,11]],[["예레",12,14]],[["예레",15,17]],[["예레",18,22]],[["예레",23,25]],[["예레",26,29]],[["예레",30,31]],[["예레",32,34]],[["예레",35,37]],[["예레",38,41]],[["예레",42,45]],[["예레",46,48]],[["예레",49,50]],[["예레",51,52]],[["애가",1,2]],[["애가",3,5]],[["바룩",1,3]],[["바룩",4,6]],[["에제",1,5]],[["에제",6,10]],[["에제",11,14]],[["에제",15,17]],[["에제",18,20]],[["에제",21,23]],[["에제",24,27]],[["에제",28,30]],[["에제",31,33]],[["에제",34,36]],[["에제",37,39]],[["에제",40,42]],[["에제",43,45]],[["에제",46,48]],[["다니",1,2]],[["다니",3,3]],[["다니",4,5]],[["다니",6,8]],[["다니",9,11]],[["다니",12,14]],[["호세",1,5]],[["호세",6,10]],[["호세",11,14]],[["요엘",1,4]],[["아모",1,5]],[["아모",6,9]],[["오바",1,1],["요나",1,4]],[["미카",1,5]],[["미카",6,7],["나훔",1,3]],[["하바",1,3]],[["스바",1,3]],[["하까",1,2],["즈카",1,3]],[["즈카",4,10]],[["즈카",11,14]],[["말라",1,3]],[["마태",1,4]],[["마태",5,7]],[["마태",8,10]],[["마태",11,12]],[["마태",13,15]],[["마태",16,19]],[["마태",20,21]],[["마태",22,24]],[["마태",25,26]],[["마태",27,28]],[["마르",1,3]],[["마르",4,5]],[["마르",6,7]],[["마르",8,9]],[["마르",10,11]],[["마르",12,13]],[["마르",14,16]],[["루카",1,2]],[["루카",3,5]],[["루카",6,7]],[["루카",8,9]],[["루카",10,11]],[["루카",12,14]],[["루카",15,17]],[["루카",18,20]],[["루카",21,22]],[["루카",23,24]],[["요한",1,3]],[["요한",4,5]],[["요한",6,7]],[["요한",8,9]],[["요한",10,11]],[["요한",12,14]],[["요한",15,18]],[["요한",19,21]],[["사도",1,3]],[["사도",4,7]],[["사도",8,10]],[["사도",11,13]],[["사도",14,16]],[["사도",17,19]],[["사도",20,22]],[["사도",23,25]],[["사도",26,28]],[["로마",1,4]],[["로마",5,8]],[["로마",9,12]],[["로마",13,16]],[["1코린",1,5]],[["1코린",6,9]],[["1코린",10,13]],[["1코린",14,16]],[["2코린",1,4]],[["2코린",5,9]],[["2코린",10,13]],[["갈라",1,4]],[["갈라",5,6],["에페",1,3]],[["에페",4,6]],[["필리",1,4]],[["콜로",1,4]],[["1테살",1,5]],[["2테살",1,3]],[["1티모",1,6]],[["2티모",1,4]],[["티토",1,3],["필레",1,1]],[["히브",1,6]],[["히브",7,10]],[["히브",11,13]],[["야고",1,5]],[["1베드",1,5]],[["2베드",1,3]],[["1요한",1,5]],[["2요한",1,1],["3요한",1,1],["유다",1,1]],[["묵시",1,4]],[["묵시",5,10]],[["묵시",11,14]],[["묵시",15,18]],[["묵시",19,22]]];
+const VERSES=[["나는 길이요 진리요 생명이다. 나를 통하지 않고서는 아무도 아버지께 갈 수 없다.","요한 14,6"],["나는 너희에게 평화를 남기고 간다. 내 평화를 너희에게 준다.","요한 14,27"],["주님은 나의 목자, 나는 아쉬울 것 없어라.","시편 23,1"],["제가 비록 어둠의 골짜기를 간다 하여도 재앙을 두려워하지 않으리니 당신께서 저와 함께 계시기 때문입니다.","시편 23,4"],["고생하며 무거운 짐을 진 너희는 모두 나에게 오너라. 내가 너희에게 안식을 주겠다.","마태 11,28"],["하느님을 사랑하는 이들, 그분의 계획에 따라 부르심을 받은 이들에게는 모든 것이 함께 작용하여 선을 이룬다는 것을 우리는 압니다.","로마 8,28"],["사랑은 참고 기다립니다. 사랑은 친절합니다. 사랑은 시기하지 않고 뽐내지 않으며 교만하지 않습니다.","1코린 13,4"],["그러므로 이제 믿음과 희망과 사랑 이 세 가지는 계속됩니다. 그 가운데에서 으뜸은 사랑입니다.","1코린 13,13"],["당신 말씀은 제 발에 등불, 저의 길에 빛입니다.","시편 119,105"],["하느님께서는 세상을 너무나 사랑하신 나머지 외아들을 내 주시어, 그를 믿는 사람은 누구나 멸망하지 않고 영원한 생명을 얻게 하셨다.","요한 3,16"],["하느님께는 불가능한 일이 없다.","루카 1,37"],["보십시오, 저는 주님의 종입니다. 말씀하신 대로 저에게 이루어지기를 바랍니다.","루카 1,38"],["네 마음을 다하여 주님을 신뢰하고 너의 예지에는 의지하지 마라.","잠언 3,5"],["어떠한 길을 걷든 그분을 알아 모셔라. 그분께서 네 앞길을 곧게 해 주시리라.","잠언 3,6"],["나 너와 함께 있으니 두려워하지 마라. 내가 너의 하느님이니 겁내지 마라.","이사 41,10"],["풀은 마르고 꽃은 시들지만 우리 하느님의 말씀은 영원히 서 있으리라.","이사 40,8"],["주님께 바라는 이들은 새 힘을 얻고 독수리처럼 날개 치며 올라간다.","이사 40,31"],["너희는 멈추고 내가 하느님임을 알아라.","시편 46,11"],["주님은 나의 빛, 나의 구원. 나 누구를 두려워하랴?","시편 27,1"],["나는 포도나무요 너희는 가지다. 내 안에 머무르고 나도 그 안에 머무르는 사람은 많은 열매를 맺는다.","요한 15,5"],["아버지께서 나를 사랑하신 것처럼 나도 너희를 사랑하였다. 너희는 내 사랑 안에 머물러라.","요한 15,9"],["이것이 나의 계명이다. 내가 너희를 사랑한 것처럼 너희도 서로 사랑하여라.","요한 15,12"],["너는 내 은총을 넉넉히 받았다. 나의 힘은 약한 데에서 완전히 드러난다.","2코린 12,9"],["언제나 기뻐하십시오. 끊임없이 기도하십시오. 모든 일에 감사하십시오.","1테살 5,16-18"],["아무것도 걱정하지 마십시오. 어떠한 경우에든 감사하는 마음으로 기도하고 간구하며 여러분의 소원을 하느님께 아뢰십시오.","필리 4,6"],["나에게 힘을 주시는 분 안에서 나는 모든 것을 할 수 있습니다.","필리 4,13"],["하느님은 사랑이십니다. 사랑 안에 머무르는 사람은 하느님 안에 머무르고 하느님께서도 그 사람 안에 머무르십니다.","1요한 4,16"],["사랑에는 두려움이 없습니다. 완전한 사랑은 두려움을 쫓아냅니다.","1요한 4,18"],["행복하여라, 마음이 깨끗한 사람들! 그들은 하느님을 볼 것이다.","마태 5,8"],["행복하여라, 평화를 이루는 사람들! 그들은 하느님의 자녀라 불릴 것이다.","마태 5,9"],["너희는 세상의 빛이다.","마태 5,14"],["너희는 맛보고 눈여겨보아라, 주님께서 얼마나 좋으신지!","시편 34,9"],["주님께서는 마음이 부서진 이들에게 가까이 계시고 넋이 짓밟힌 이들을 구원해 주신다.","시편 34,19"]];
+const PRAYERS={"before": {"title": "성경을 읽기 전에", "text": "길이요 진리요 생명이신\n스승 예수 그리스도님,\n저희가 성 바오로 사도와 교회의 정신으로\n당신 사랑의 숭고한 지식을 깨닫게 하소서.\n당신의 성령을 보내시어,\n당신이 설교한 것을 저희에게 가르치고\n깨우쳐 주소서."}, "after": {"title": "성경을 읽고 난 후에", "text": "천상 스승 예수님,\n당신은 영원한 생명의 말씀을 가지고 계시나이다.\n진리이신 주님, 당신을 믿사오니 제 믿음을 더해주소서.\n길이신 주님, 당신의 계명을 완전히 지키라 명하셨으니\n온 힘을 다하여 당신을 사랑합니다.\n생명이신 주님, 성경을 선물로 주셨으니\n저는 당신께 기도하고 흠숭하며\n찬양하고 간구하며 감사드립니다.\n성모님과 함께 당신의 말씀을 마음에 품어\n기억하고 보존하며 묵상하겠나이다.", "source": "바오로가족 기도서"}};
+</script><script>{
+const SEC=[
+ {n:'모세오경',c:'#2F6FB0',t:'#E7F0FA',d:'#7FB0E3'},
+ {n:'역사서',c:'#B23A48',t:'#FBEBED',d:'#EF9AA4'},
+ {n:'시서와 지혜서',c:'#2E7D5B',t:'#E5F3EC',d:'#7CC7A2'},
+ {n:'예언서',c:'#6A3FA0',t:'#F0E9F8',d:'#B79AE0'},
+ {n:'신약',c:'#A0661A',t:'#FBF1E1',d:'#E0B36A'}];
+const B={};BOOKS.forEach(b=>B[b[0]]={a:b[0],name:b[1],chs:b[2],sec:b[3],gn:b[4]});
+const WD=['일','월','화','수','목','금','토'];
+const dark=matchMedia('(prefers-color-scheme: dark)');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='tongdok.v1';
+let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0};
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 화면에서는 기록이 저장되지 않아요')}};
+const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
+
+/* ---------- dates & plan ---------- */
+const ymd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const midnight=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
+const dayDate=n=>{const d=ymd(S.start);d.setDate(d.getDate()+n-1);return d};
+const fmt=d=>`${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`;
+const fmtS=d=>`${d.getMonth()+1}/${d.getDate()}`;
+const fmtD=t=>{const d=new Date(t);return `${d.getFullYear()}.${d.getMonth()+1}.${d.getDate()}(${WD[d.getDay()]})`};
+const fmtL=t=>{const d=new Date(t);return `${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일`};
+const rawIdx=()=>Math.round((midnight(new Date())-ymd(S.start))/864e5)+1;
+const todayIdx=()=>Math.min(365,Math.max(1,rawIdx()));
+const started=()=>rawIdx()>=1;
+const chLabel=s=>s[1]===s[2]?`${s[1]}장`:`${s[1]}–${s[2]}장`;
+const segName=s=>`${B[s[0]].name} ${chLabel(s)}`;
+const dayTitle=n=>PLAN[n-1].map(segName).join(' · ');
+const dayShort=n=>PLAN[n-1].map(s=>`${s[0]} ${s[1]===s[2]?s[1]:s[1]+'-'+s[2]}`).join(', ');
+const daySec=n=>B[PLAN[n-1][0][0]].sec;
+const chList=n=>{const r=[];PLAN[n-1].forEach(s=>{for(let c=s[1];c<=s[2];c++)r.push([s[0],c])});return r};
+const estMin=n=>{let t=0;chList(n).forEach(([b,c])=>{t+=S.dur[b+':'+c]||(b==='시편'?150:360)});return Math.max(1,Math.round(t/60))};
+const isRead=n=>!!S.read[n];
+const missed=()=>{if(!started())return[];const r=[],t=todayIdx();for(let i=1;i<t;i++)if(!isRead(i))r.push(i);return r};
+const readCount=()=>Object.keys(S.read).length;
+const streak=()=>{let n=todayIdx(),k=0;if(!isRead(n))n--;while(n>=1&&isRead(n)){k++;n--}return k};
+const secVars=(n)=>{const s=SEC[n];const dk=dark.matches;return `--sec:${dk?s.d:s.c};--tint:${dk?'color-mix(in srgb,'+s.d+' 18%,transparent)':s.t}`};
+const verseFor=()=>{const days=Math.floor(midnight(new Date()).getTime()/864e5);return VERSES[(days*7)%VERSES.length]};
+
+/* ---------- storage for audio (IndexedDB) ---------- */
+let dbp=null;
+const db=()=>dbp||(dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('tongdok',1);r.onupgradeneeded=()=>{r.result.createObjectStore('files');r.result.createObjectStore('prayers')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}));
+const idb=async(store,mode,fn)=>{const d=await db();return new Promise((res,rej)=>{const tx=d.transaction(store,mode);const st=tx.objectStore(store);const r=fn(st);tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error)})};
+const putFile=(k,v)=>idb('files','readwrite',s=>s.put(v,k));
+const getFile=k=>idb('files','readonly',s=>s.get(k)).catch(()=>null);
+let fileKeys=new Set();
+const loadKeys=()=>idb('files','readonly',s=>s.getAllKeys()).then(k=>{fileKeys=new Set(k||[])}).catch(()=>{});
+const prayerRec={before:null,after:null};
+const loadPrayers=()=>Promise.all(['before','after'].map(k=>idb('prayers','readonly',s=>s.get(k)).then(v=>{prayerRec[k]=v||null}).catch(()=>{})));
+
+/* book-name matching for imported files */
+const ALIAS={};
+const norm=s=>s.replace(/[\s._\-·,()[\]]/g,'').toLowerCase();
+BOOKS.forEach(([a,name])=>{
+ const add=x=>{ALIAS[norm(x)]=a};add(a);add(name);
+ add(name.replace(/(기|서)$/,''));
+ const m=name.match(/^(.*?)기? (상|하)권$/);if(m){add(m[1]+m[2]);add(m[1]+m[2]+'권');add((m[2]==='상'?'1':'2')+m[1]);add(m[1]+'기'+m[2])}
+ const o=name.match(/^(.*?) .*(첫째|둘째|셋째) 서간$/);if(o){const k={첫째:'1',둘째:'2',셋째:'3'}[o[2]];add(k+o[1].replace(/의$/,''));add(o[1].replace(/의$/,'')+k+'서')}
+ const g=name.match(/^(.*?) (복음서|신자들에게 보낸 서간|에게 보낸 서간|서간)$/);if(g)add(g[1]);
+});
+ALIAS[norm('요한묵시록')]='묵시';ALIAS[norm('묵시록')]='묵시';ALIAS[norm('사도')]='사도';
+const parseName=fn=>{
+ const s=norm(fn.replace(/\.[a-z0-9]+$/i,''));
+ const m=s.match(/^(.*?)(\d{1,3})(장|편)?$/);if(!m)return null;
+ let bk=m[1].replace(/(제|장)$/,'');
+ let a=ALIAS[bk];
+ if(!a){const k=bk.replace(/^\d+(일차|일째|day)?/i,'');a=ALIAS[k]}
+ if(!a&&/^\d{3}$/.test(bk)){const g=BOOKS.find(b=>b[4]===+bk);a=g&&g[0]}
+ if(!a)return null;const c=+m[2];
+ if(c<1||c>B[a].chs)return null;return [a,c];
+};
+
+/* ---------- routing / rendering ---------- */
+const TABS=[['today','오늘'],['plan','일정표'],['progress','진도'],['note','소감']];
+let tab='today',planFilter=-1,noteDay=null;
+const route=()=>{const h=location.hash.slice(1);tab=['today','plan','progress','note','setup','info'].includes(h)?h:'today';render()};
+addEventListener('hashchange',route);
+
+const gear=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>`;
+const playIco=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>`;
+const chev=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const micIco=`<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>`;
+
+function todayHTML(){
+ const n=todayIdx(),sec=daySec(n),r=isRead(n),ms=missed().length,rc=readCount(),v=verseFor();
+ const before=!started();
+ return `<div class="todayview" style="${secVars(sec)}">
+ <p class="kicker">${before?'첫날 차례':'오늘 차례'} · ${n}일째 · ${SEC[sec].n}</p>
+ <h1 class="portion">${PLAN[n-1].map(s=>`${esc(B[s[0]].name)} ${chLabel(s)}`).join('<br>')}</h1>
+ <p class="sub" style="margin-top:8px">${chList(n).length}장 · 약 ${estMin(n)}분${r?' · ✓ 읽었어요':''}</p>
+ <div class="center">
+  <button class="big ${r?'done':''}" data-play="${n}" aria-label="${n}일째 분량 통독 시작">${playIco}<span>${r?'다시 통독':'통독 시작'}</span></button>
+  <p class="flow">시작 기도 → 성경 봉독 → 마침 기도<br>한 번 누르면 끝까지 이어서 나와요</p>
+  <div class="verse"><p>“${esc(v[0])}”</p><p>${esc(v[1])} · 오늘의 말씀</p></div>
+ </div>
+ ${before?`<div class="infocard">통독은 <b>${fmt(ymd(S.start))}</b>에 시작해요. 그 전에 미리 해 봐도 돼요. 시작일은 설정에서 바꿀 수 있어요.</div>`:
+ ms?`<a class="misscard" href="#progress"><span><b>못 읽은 날 ${ms}일</b>이 있어요<br>오늘 차례부터 하고, 빠진 날은 나중에 골라 읽어요</span>${chev}</a>`:''}
+ <div class="prog"><div><span>전체 ${rc} / 365일</span><span>남은 날 ${365-rc}일</span></div><div class="bar"><i style="width:${(rc/365*100).toFixed(1)}%"></i></div></div>
+ </div>`;
+}
+
+function planHTML(){
+ const t=todayIdx();
+ const rows=PLAN.map((d,i)=>{const n=i+1,s=daySec(n);if(planFilter>=0&&s!==planFilter)return '';
+  const c=dark.matches?SEC[s].d:SEC[s].c;
+  return `<tr class="click ${n===t?'today':''}" data-day="${n}" id="d${n}" style="${secVars(s)}"><td class="dn">${n}</td><td class="dt">${fmtS(dayDate(n))} ${WD[dayDate(n).getDay()]}</td><td><span class="dot" style="background:${c}"></span>${esc(dayShort(n))}</td><td class="ck">${isRead(n)?'✓ '+fmtS(new Date(S.read[n])):''}</td></tr>`}).join('');
+ return `<h2 class="h2">통독 일정표</h2><p class="lead">365일, 성경 목차대로 · 줄을 누르면 그날을 통독하거나 읽은 날로 표시해요</p>
+ <div class="chips"><button class="chip ${planFilter<0?'on':''}" data-filter="-1">전체</button>${SEC.map((s,i)=>`<button class="chip ${planFilter===i?'on':''}" data-filter="${i}" style="--c:${dark.matches?s.d:s.c}">${s.n}</button>`).join('')}</div>
+ <table><thead><tr><th>일차</th><th>날짜</th><th>분량</th><th>통독한 날</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function progressHTML(){
+ const t=todayIdx(),ms=missed(),st=started();
+ const cells=PLAN.map((d,i)=>{const n=i+1,s=SEC[daySec(n)],dk=dark.matches,c=dk?s.d:s.c;
+  let bg=isRead(n)?c:(st&&n<t?'var(--miss)':(dk?'color-mix(in srgb,'+s.d+' 22%,transparent)':s.t));
+  const bd=n===t?`;outline:2px solid ${c};outline-offset:1px`:'';
+  return `<button data-day="${n}" aria-label="${n}일째 ${isRead(n)?'읽음':(st&&n<t?'못 읽음':'')}" style="background:${bg}${bd}"></button>`}).join('');
+ return `<h2 class="h2">진도</h2>
+ <div class="stats"><div><b>${readCount()}</b><span>읽은 날</span></div><div><b style="color:var(--missInk)">${ms.length}</b><span>못 읽은 날</span></div><div><b>${streak()}</b><span>연속 일수</span></div></div>
+ <div class="cells">${cells}</div>
+ <div class="legend">${SEC.map(s=>`<span><span class="dot" style="background:${dark.matches?s.d:s.c}"></span>${s.n}</span>`).join('')}</div>
+ <p class="muted">진한 색은 읽은 날, 연한 색은 앞으로 읽을 날이에요. 주황색은 못 읽은 날, 테두리는 오늘이에요.</p>
+ <h3 style="font-size:18px;margin:22px 0 10px">못 읽은 날 ${ms.length}일</h3>
+ ${ms.length?`<div class="mlist">${ms.map(n=>`<div class="mitem" style="${secVars(daySec(n))}"><span><b>${n}일째</b> · ${fmtS(dayDate(n))}<br><span class="muted">${esc(dayTitle(n))}</span></span><button class="btn sec small" data-play="${n}">통독</button></div>`).join('')}</div>`:`<p class="muted">빠진 날이 없어요. 잘하고 계세요.</p>`}`;
+}
+
+function noteHTML(){
+ const n=noteDay||todayIdx();
+ const all=[];Object.keys(S.notes).forEach(d=>(S.notes[d]||[]).forEach(x=>all.push([+d,x])));all.sort((a,b)=>b[1].ts-a[1].ts);
+ return `<div style="${secVars(daySec(n))}"><h2 class="h2">소감 노트</h2>
+ <p class="lead">${n}일째 · ${esc(dayTitle(n))}${isRead(n)?' · '+fmtD(S.read[n])+' 통독':''}</p>
+ <button class="mic" id="micBtn" aria-label="말로 소감 남기기 시작">${micIco}</button>
+ <p class="muted" id="micState" style="text-align:center">버튼을 누르고 말하면 글로 적혀요</p>
+ <textarea id="noteText" placeholder="마음에 남은 말씀, 느낌을 적어요" style="margin-top:12px"></textarea>
+ <div class="row" style="margin-top:10px"><span class="muted">통독한 실제 날짜와 분량이 함께 남아요</span><button class="btn sec" id="noteSave">저장</button></div>
+ <p class="muted" style="margin-top:12px;line-height:1.6">말로 적기는 화면이 켜져 있고 앱이 열려 있을 때, 인터넷이 될 때만 돼요. 운전 중에는 말고 차를 세운 뒤에 해 주세요. 안 되면 키보드의 마이크 버튼으로 말해도 글로 적혀요.</p>
+ <h3 style="font-size:18px;margin:24px 0 4px">지난 소감</h3>
+ ${all.length?all.map(([d,x])=>`<div class="note"><div class="row" style="align-items:flex-start"><div><b>${d}일째 · ${esc(dayShort(d))}</b><p class="muted" style="margin-top:2px">${isRead(d)?fmtD(S.read[d])+' 통독':'아직 통독 전'} · 소감 ${fmtS(new Date(x.ts))}</p></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sec small" data-share="${d}:${x.ts}" style="${secVars(daySec(d))}">공유</button><button class="btn soft small" data-delnote="${d}:${x.ts}">지우기</button></div></div><p class="t">${esc(x.text)}</p></div>`).join(''):'<p class="muted">아직 남긴 소감이 없어요.</p>'}
+ </div>`;
+}
+
+function setupHTML(){
+ const cnt=fileKeys.size;
+ const per=SEC.map((s,i)=>{let have=0,tot=0;BOOKS.forEach(b=>{if(b[3]!==i)return;tot+=b[2];for(let c=1;c<=b[2];c++)if(fileKeys.has(b[0]+':'+c))have++});return `<span><span class="dot" style="background:${dark.matches?s.d:s.c}"></span>${s.n} ${have}/${tot}</span>`}).join('');
+ const tg=(id,on,label,desc)=>`<div class="row card"><div><b>${label}</b><p class="muted">${desc}</p></div><button class="tg ${on?'on':''}" id="${id}" role="switch" aria-checked="${on}" aria-label="${label}"><i></i></button></div>`;
+ const pc=(k,title)=>`<div class="card"><div class="row"><b>${title}</b><span class="muted">${prayerRec[k]?'내 목소리':'컴퓨터 목소리'}</span></div>
+  <div class="chips" style="margin-bottom:0"><button class="chip" data-ptest="${k}">▶ 재생</button><button class="chip" data-prec="${k}">${recK===k?'■ 녹음 끝내기':(prayerRec[k]?'● 다시 녹음':'● 내 목소리로 녹음')}</button><label class="chip" style="cursor:pointer">녹음 파일 올리기<input type="file" accept="audio/*" data-pup="${k}" class="hide"></label>${prayerRec[k]?`<button class="chip" data-prev="${k}">컴퓨터 목소리로 되돌리기</button>`:''}</div></div>`;
+ return `<h2 class="h2">설정</h2>
+ <div class="card"><b>통독 시작일</b><p class="muted" style="margin-bottom:8px">이 날이 1일째예요. 바꾸면 오늘 차례도 바뀌어요.</p><input type="date" id="startDate" value="${S.start}"></div>
+ ${tg('tgVerse',S.showVerse,'오프닝에서 오늘의 말씀 보기',S.showVerse?'켜짐 · 말씀을 3초 보여 줘요':'꺼짐 · 오프닝은 1초, 말씀은 오늘 화면에만')}
+ ${tg('tgAwake',S.keepAwake,'통독하는 동안 화면 켜 두기','컴퓨터 목소리 기도는 화면이 꺼지면 멈출 수 있어서 켜 두는 게 좋아요')}
+ <div class="card"><b>봉독 속도</b><div class="speeds" style="margin-top:10px">${[0.8,1,1.2,1.5].map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}" style="--sec:var(--brand)">${v===1?'1.0':v}배</button>`).join('')}</div><p class="muted" style="margin-top:6px">고른 속도는 다음 날에도 그대로예요</p></div>
+ <h3 style="font-size:18px;margin:22px 0 10px">기도문 목소리</h3>
+ ${pc('before','시작 기도 · 성경을 읽기 전에')}${pc('after','마침 기도 · 성경을 읽고 난 후에')}
+ <h3 style="font-size:18px;margin:22px 0 10px">성경 봉독 음성</h3>
+ <div class="card"><div class="row"><b>구글 드라이브에서 바로 읽기</b><span class="muted">${driveOn()?(S.gMap?`${driveCount().toLocaleString()} / 1,328장`:'연결 전'):'설정 전'}</span></div>
+ <p class="muted" style="line-height:1.6;margin:6px 0 10px">통독을 시작하면 그날 분량을 드라이브에서 불러와요. 폰에는 저장하지 않아요. 끊김을 줄이려고 그날 분량만 잠깐 받아 두었다가 통독이 끝나면 지워요.</p>
+ <b style="font-size:15px">드라이브 폴더 주소</b>
+ <input type="url" id="gFolder" value="${esc(S.gFolder)}" placeholder="https://drive.google.com/drive/folders/…" style="margin:6px 0 10px">
+ <b style="font-size:15px">구글 연결 번호 (클라이언트 ID)</b>
+ <input type="text" id="gClientId" value="${esc(S.gClientId)}" placeholder="…apps.googleusercontent.com" style="margin:6px 0 10px" autocomplete="off" spellcheck="false">
+ <div class="chips" style="margin-bottom:0"><button class="btn small" id="gConnect">연결하고 파일 확인</button></div>
+ <p class="muted" id="gMsg" style="margin-top:8px;line-height:1.6">${S.gListed?`${fmtD(S.gListed)}에 확인했어요. 하크가 파일을 더 올리면 다시 눌러 주세요.`:'처음 한 번 구글 로그인 창이 떠요. 통독을 시작할 때마다 로그인이 살아 있는지 확인해요.'}</p></div>
+ <details class="card"><summary><b>폰에 있는 파일 쓰기 (선택) · ${cnt.toLocaleString()}장</b></summary>
+ <div class="legend">${per}</div>
+ <p class="muted" style="line-height:1.6">파일 이름이 “창세기 3장.mp3”, “창세 3.mp3”처럼 책 이름과 장 번호로 되어 있으면 알아서 제자리에 들어가요. 여러 개를 한꺼번에 골라도 돼요. 파일은 이 폰 안에만 저장돼요.</p>
+ <div class="chips" style="margin-bottom:0"><label class="btn small" style="cursor:pointer">파일 가져오기<input type="file" accept="audio/*,.mp3,.m4a" multiple id="addFiles" class="hide"></label><button class="btn soft small" id="clearFiles">모두 지우기</button></div>
+ <p class="muted" id="importMsg" style="margin-top:8px"></p></details>
+ <details class="card"><summary><b>내 기록 백업 · 되살리기</b></summary>
+ <p class="muted" style="margin:8px 0;line-height:1.6">읽은 날, 소감, 설정은 이 폰에만 저장돼요. 폰을 잃어버리면 사라지니 한 달에 한 번 \u201c기록 파일로 저장\u201d을 눌러 내 파일에 남겨 두세요. 새 폰에서 \u201c기록 파일 불러오기\u201d로 되살려요. 음성 파일은 들어가지 않아요.</p>
+ <div class="chips"><button class="btn small" id="saveFile">기록 파일로 저장</button><label class="btn soft small" style="cursor:pointer">기록 파일 불러오기<input type="file" accept=".json,application/json,text/plain" id="loadFile" class="hide"></label><button class="btn soft small" id="copyData">기록 복사하기</button></div>
+ <textarea id="pasteData" placeholder="복사해 둔 기록을 여기에 붙여 넣어요" style="min-height:80px"></textarea>
+ <button class="btn soft small" id="restoreData" style="margin-top:8px">붙여 넣은 기록으로 되살리기</button></details>
+ <a class="row card" href="#info"><b>앱 정보 · 버전 0.1</b>${chev}</a>`;
+}
+
+function infoHTML(){
+ const r=(k,v)=>`<div class="note"><b>${k}</b><p class="muted" style="margin-top:4px;line-height:1.6">${v}</p></div>`;
+ return `<div style="text-align:center;padding:26px 0 10px"><div style="width:84px;height:84px;margin:0 auto;border-radius:22px;background:linear-gradient(160deg,#5B4B93,#3A2F63);display:flex;align-items:center;justify-content:center"><svg width="52" height="52" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18c7-3 15-3 22 1 7-4 15-4 22-1v30c-7-3-15-3-22 1-7-4-15-4-22-1z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M32 19v30M32 6v9M27.5 10.5h9" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></div>
+ <h2 style="font-size:24px;margin-top:14px" class="serif">출근길 성경 통독</h2><p class="muted">버전 0.1 · 2026년 12월</p><p class="muted" style="margin-top:6px">나만 쓰는 개인용 앱이에요. 다른 사람에게 나눠 주지 않아요.</p></div>
+ ${r('통독 계획표','2007년 성바오로 수첩 「성경 통독 계획표 [성경 목차대로 읽기]」 365일')}
+ ${r('기도문','성경을 읽기 전에 · 성경을 읽고 난 후에 (같은 수첩에서 옮김)')}
+ ${r('오늘의 말씀','한국천주교주교회의 『성경』에서 고른 짧은 구절 '+VERSES.length+'개. 굿뉴스 성경 본문과 한 글자씩 맞춰 보았어요. 하루에 하나씩, 금방 되풀이되지 않게 나와요.')}
+ ${r('성경 봉독 음성','굿뉴스(가톨릭 정보) 성경 낭독 · 개인 통독용으로만 써요')}
+ ${r('기도문 목소리','처음에는 폰의 컴퓨터 목소리 · 설정에서 내 목소리로 바꿀 수 있어요')}
+ ${r('내 기록','읽은 날, 소감, 음성 파일은 이 폰 안에만 저장돼요')}`;
+}
+
+function render(){
+ const n=todayIdx();
+ const wide=matchMedia('(min-width:760px)').matches;
+ const st=streak();
+ const tabOn=t=>tab===t||(t==='today'&&['setup','info'].includes(tab)&&!wide)?'on':'';
+ const right=tab==='today'?planHTML():tab==='plan'?planHTML():tab==='progress'?progressHTML():tab==='note'?noteHTML():tab==='setup'?setupHTML():infoHTML();
+ const narrowMain=tab==='today'?todayHTML():`<div class="tabview">${right}</div>`;
+ $('#app').innerHTML=`<div class="wrap">
+ <header class="top"><span class="date">${fmt(new Date())}</span>
+  <nav class="toptabs">${TABS.map(([k,l])=>`<a href="#${k}" class="${tab===k?'on':''}">${k==='today'?'오늘 · 일정표':l}</a>`).join('')}</nav>
+  <div style="display:flex;align-items:center;gap:4px">${st?`<span class="pill">연속 ${st}일째</span>`:''}<a class="iconbtn" href="#setup" aria-label="설정">${gear}</a></div></header>
+ <main class="main">${wide?todayHTML():narrowMain}</main>
+ <section class="pane2">${wide?right:''}</section>
+ <nav class="tabs">${TABS.map(([k,l])=>`<a href="#${k}" class="${tab===k?'on':''}">${l}</a>`).join('')}</nav></div>`;
+ if(tab==='plan'||(wide&&tab==='today')){const el=document.getElementById('d'+n);if(el&&!render.scrolled){render.scrolled=1;setTimeout(()=>el.scrollIntoView({block:'center'}),0)}}
+}
+matchMedia('(min-width:760px)').addEventListener('change',render);
+dark.addEventListener('change',render);
+
+/* ---------- backup ---------- */
+const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
+function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
+function saveBackup(){
+ const d=new Date(),name=`통독기록-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
+ if(window.self!==window.top||/claude/.test(location.host)){$('#pasteData').value=backupText();toast('미리보기에서는 파일 저장이 안 돼요. 아래 칸의 글을 길게 눌러 복사해 두세요');return}
+ try{const u=URL.createObjectURL(new Blob([backupText()],{type:'application/json'}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('기록 파일을 내 파일의 다운로드 폴더에 저장했어요')}
+ catch(e){toast('여기서는 파일 저장이 안 돼요. “기록 복사하기”를 써 주세요')}
+}
+document.addEventListener('change',e=>{if(e.target.id!=='loadFile')return;const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{if(!restoreFrom(t))toast('이 파일은 통독 기록 파일이 아니에요')});e.target.value=''});
+
+/* ---------- share card ---------- */
+function wrapLines(ctx,text,max){const out=[];String(text).split('\n').forEach(par=>{let line='';for(const ch of par){const t=line+ch;if(ctx.measureText(t).width>max&&line){out.push(line);line=ch.trim()?ch:''}else line=t}out.push(line)});return out}
+async function shareCard(d,ts){
+ const x=(S.notes[d]||[]).find(v=>v.ts==ts);if(!x)return;
+ const sec=SEC[daySec(d)],W=1080,H=1350,pad=84;
+ try{await Promise.all(['700 64px "Noto Sans KR"','400 34px "Noto Sans KR"','500 48px "Noto Serif KR"'].map(f=>document.fonts.load(f)))}catch(e){}
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');
+ c.fillStyle=sec.t;c.fillRect(0,0,W,H);
+ const sans=w=>`${w} "Noto Sans KR",sans-serif`,serif='500 %px "Noto Serif KR",serif';
+ const title=dayTitle(d);c.font=sans('700 62px');const tl=wrapLines(c,title,W-pad*2).slice(0,3);
+ const bandH=96+60+tl.length*80+64+50;
+ c.fillStyle=sec.c;c.fillRect(0,0,W,bandH);
+ c.fillStyle='#FFFFFF';c.textBaseline='top';
+ c.globalAlpha=.9;c.font=sans('400 34px');c.fillText(`출근길 성경 통독 · ${d}일째 / 365일`,pad,96);c.globalAlpha=1;
+ c.font=sans('700 62px');tl.forEach((l,i)=>c.fillText(l,pad,156+i*80));
+ c.font=sans('400 36px');c.fillText(isRead(d)?`${fmtL(S.read[d])} 통독`:`${fmtL(x.ts)} 소감`,pad,156+tl.length*80+20);
+ // quote mark
+ const top=bandH+70;c.fillStyle=sec.c;c.globalAlpha=.35;c.font='700 120px serif';c.fillText('“',pad-6,top-30);c.globalAlpha=1;
+ const footY=H-80;let size=46,lines;
+ for(;size>=30;size-=2){c.font=serif.replace('%',size);lines=wrapLines(c,x.text,W-pad*2);if(top+70+lines.length*size*1.75<footY-40)break}
+ if(top+70+lines.length*size*1.75>=footY-40){const max=Math.floor((footY-40-top-70)/(size*1.75));lines=lines.slice(0,max);lines[max-1]=lines[max-1].slice(0,-1)+'…'}
+ c.fillStyle='#1C1B22';c.font=serif.replace('%',size);
+ const bodyH=lines.length*size*1.75,y0=top+70+Math.max(0,(footY-40-top-70-bodyH)/2);
+ lines.forEach((l,i)=>c.fillText(l,pad,y0+i*size*1.75));
+ c.font=sans('400 30px');c.fillStyle=sec.c;c.textBaseline='alphabetic';
+ c.fillText('출근길 성경 통독 · 실비아의 소감',pad,footY);c.textAlign='right';c.fillText(sec.n,W-pad,footY);c.textAlign='left';
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
+ const file=blob&&new File([blob],`통독소감-${d}일째.png`,{type:'image/png'});
+ try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:`${d}일째 통독 소감`});return}}
+ catch(e){if(e&&e.name==='AbortError')return}
+ const url=cv.toDataURL('image/png');
+ sheet(`<h3 style="font-size:20px">소감 그림</h3><img src="${url}" alt="${d}일째 통독 소감 그림" style="width:100%;border-radius:12px;margin:10px 0"><p class="muted" style="line-height:1.6">그림을 길게 눌러 저장한 뒤 인스타그램이나 페이스북에 올려요. 저절로 올라가지는 않아요.</p>`);
+}
+
+/* ---------- sheet ---------- */
+function sheet(html){const s=document.createElement('div');s.id='sheet';s.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}<button class="btn soft" data-close>닫기</button></div>`;s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.remove()});document.body.appendChild(s);return s}
+function daySheet(n){
+ const s=sheet(`<p class="muted">${n}일째 · ${fmt(dayDate(n))}</p><h3 style="font-size:22px;line-height:1.35" >${esc(dayTitle(n))}</h3><p class="muted">${chList(n).length}장 · 약 ${estMin(n)}분 · ${isRead(n)?'✓ '+fmtD(S.read[n])+'에 통독':'아직 안 읽음'}</p>
+ <button class="btn sec" data-play="${n}" style="${secVars(daySec(n))}">이날 통독하기</button>
+ <button class="btn soft" data-mark="${n}">${isRead(n)?'읽음 표시 지우기':'읽은 날로 표시 (종이 성경으로 읽었을 때)'}</button>
+ <button class="btn soft" data-notefor="${n}">이날 소감 남기기</button>`);
+}
+
+/* ---------- player ---------- */
+const au=new Audio();au.preload='auto';
+let P=null,wake=null;
+const voices=()=>speechSynthesis.getVoices().filter(v=>/ko/i.test(v.lang));
+function speak(text,onend){
+ try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text.replace(/\n/g,' '));u.lang='ko-KR';const v=voices();const pick=v.find(x=>/google/i.test(x.name))||v.find(x=>/samsung/i.test(x.name))||v[0];if(pick)u.voice=pick;u.rate=0.92;u.onend=onend;u.onerror=()=>onend&&onend();speechSynthesis.speak(u);return u}catch(e){setTimeout(()=>onend&&onend(),500)}
+}
+/* ---------- google drive (읽기만, 폰에 저장 안 함) ---------- */
+const DRIVE_SCOPE='https://www.googleapis.com/auth/drive.readonly';
+let gTok=null,gExp=0,gClient=null,gisP=null;
+const gCache=new Map(),gUrls=new Set();
+const folderId=u=>{u=String(u||'').trim();const m=u.match(/folders\/([\w-]{10,})/)||u.match(/[?&]id=([\w-]{10,})/)||u.match(/^([\w-]{20,})$/);return m?m[1]:''};
+const driveOn=()=>!!(S.gClientId&&folderId(S.gFolder));
+const driveCount=()=>S.gMap?Object.keys(S.gMap).length:0;
+function loadGis(){return gisP||(gisP=new Promise((res,rej)=>{const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=res;sc.onerror=()=>{gisP=null;rej(new Error('gis'))};document.head.appendChild(sc)}))}
+function driveToken(force){
+ if(!force&&gTok&&Date.now()<gExp-5*60e3)return Promise.resolve(gTok);
+ const ask=()=>new Promise((res,rej)=>{
+  try{
+   if(!gClient||gClient._id!==S.gClientId){gClient=google.accounts.oauth2.initTokenClient({client_id:S.gClientId,scope:DRIVE_SCOPE,callback:()=>{}});gClient._id=S.gClientId}
+   gClient.callback=r=>{if(r&&r.access_token){gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)}else rej(new Error((r&&r.error)||'token'))};
+   gClient.error_callback=e=>rej(new Error((e&&e.type)||'popup'));
+   gClient.requestAccessToken({prompt:''});
+  }catch(e){rej(e)}
+ });
+ return window.google&&google.accounts?ask():loadGis().then(ask);
+}
+async function gget(url){
+ const t=await driveToken();
+ const r=await fetch(url,{headers:{Authorization:'Bearer '+t}});
+ if(r.status===401){gTok=null;throw new Error('401')}
+ if(!r.ok)throw new Error('http '+r.status);return r;
+}
+async function driveList(){
+ const map={},stack=[folderId(S.gFolder)];
+ while(stack.length){const id=stack.pop();let pt='';
+  do{const q=encodeURIComponent(`'${id}' in parents and trashed=false`);
+   const j=await (await gget(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pt?'&pageToken='+encodeURIComponent(pt):''}`)).json();
+   (j.files||[]).forEach(f=>{if(f.mimeType==='application/vnd.google-apps.folder')stack.push(f.id);else{const p=parseName(f.name);if(p)map[p[0]+':'+p[1]]=f.id}});
+   pt=j.nextPageToken||'';}while(pt)}
+ S.gMap=map;S.gListed=Date.now();save();return Object.keys(map).length;
+}
+function driveFetch(key){
+ if(gCache.has(key))return gCache.get(key);
+ const id=S.gMap&&S.gMap[key];if(!id)return Promise.resolve(null);
+ const pr=(async()=>{for(let i=0;i<3;i++){try{const r=await gget(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);const u=URL.createObjectURL(await r.blob());gUrls.add(u);return u}catch(e){if(e.message==='401')break;await new Promise(z=>setTimeout(z,2500*(i+1)))}}gCache.delete(key);return null})();
+ gCache.set(key,pr);return pr;
+}
+function driveClear(){gCache.clear();gUrls.forEach(u=>URL.revokeObjectURL(u));gUrls.clear()}
+async function drivePrepare(n){
+ if(!driveOn())return;
+ const need=chList(n).map(([b,c])=>b+':'+c).filter(k=>!fileKeys.has(k));if(!need.length)return;
+ try{
+  await driveToken();
+  if(!S.gMap||(need.some(k=>!S.gMap[k])&&Date.now()-(S.gListed||0)>60e3))await driveList();
+  for(const k of need)await driveFetch(k);
+ }catch(e){if(P){P.note='구글 드라이브에 연결하지 못했어요';drawPlay()}}
+}
+async function srcFor(b,c){
+ const f=await getFile(b+':'+c);if(f&&f.blob)return URL.createObjectURL(f.blob);
+ if(driveOn()&&S.gMap&&S.gMap[b+':'+c]){const u=await driveFetch(b+':'+c);if(u)return u}
+ return null;
+}
+async function lockOn(){if(!S.keepAwake)return;try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
+function lockOff(){try{wake&&wake.release()}catch(e){}wake=null}
+document.addEventListener('visibilitychange',()=>{if(P&&document.visibilityState==='visible'&&!wake)lockOn()});
+
+function startPlay(n){
+ document.getElementById('sheet')?.remove();
+ const q=[{t:'pr',k:'before'}].concat(chList(n).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'}]);
+ P={n,q,i:0,playing:true,missing:0,played:0,done:false,url:null};
+ $('#play').classList.remove('hide');lockOn();drivePrepare(n);step();
+}
+function stopPlay(){driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
+async function step(){
+ if(!P)return;const it=P.q[P.i];au.pause();try{speechSynthesis.cancel()}catch(e){}
+ if(P.url){URL.revokeObjectURL(P.url);P.url=null}
+ P.playing=true;P.note='';drawPlay();
+ if(!it){finish();return}
+ if(it.t==='pr'){
+  if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;if(!P.missing){S.read[P.n]=Date.now();save()}}
+  const rec=prayerRec[it.k];
+  if(rec&&rec.blob){P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;au.play().catch(()=>{P.playing=false;drawPlay()});media(PRAYERS[it.k].title)}
+  else speak(PRAYERS[it.k].text,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});
+  return;
+ }
+ const src=await srcFor(it.b,it.c);if(!P||P.q[P.i]!==it)return;
+ if(!src){const inD=!!(S.gMap&&S.gMap[it.b+':'+it.c]);P.missing++;P.note=inD?'드라이브에서 불러오지 못했어요. 인터넷을 확인해 주세요':'이 장의 봉독 파일이 아직 드라이브에 없어요';drawPlay();speak(`${B[it.b].name} ${it.c}장은 봉독 파일을 ${inD?'불러오지 못해':'찾지 못해'} 넘어갑니다.`,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});return}
+ if(src.startsWith('blob:')&&!gUrls.has(src))P.url=src;
+ au.src=src;au.playbackRate=S.speed;au.preservesPitch=true;
+ au.play().then(()=>{P.played++}).catch(()=>{P.missing++;P.note='봉독 음성을 열지 못했어요';drawPlay();setTimeout(()=>{if(P&&P.q[P.i]===it)next()},2500)});
+ media(`${B[it.b].name} ${it.c}장`);
+}
+function next(){if(!P)return;P.i++;step()}
+function prev(){if(!P)return;if(au.currentTime>5&&P.q[P.i].t==='ch'){au.currentTime=0;return}P.i=Math.max(0,P.i-1);step()}
+function finish(){P.done=true;P.playing=false;lockOff();drawPlay();render()}
+function toggle(){
+ if(!P)return;const it=P.q[P.i];
+ if(P.done){startPlay(P.n);return}
+ if(P.playing){P.playing=false;if(au.src&&!au.paused)au.pause();else try{speechSynthesis.cancel()}catch(e){}}
+ else{P.playing=true;if(it&&(it.t==='ch'||prayerRec[it.k])&&au.src&&!P.note)au.play().catch(()=>{});else step()}
+ drawPlay();
+}
+au.addEventListener('ended',()=>{if(P&&P.playing)next()});
+au.addEventListener('loadedmetadata',()=>{const it=P&&P.q[P.i];if(it&&it.t==='ch'&&isFinite(au.duration)){S.dur[it.b+':'+it.c]=Math.round(au.duration);save()}});
+au.addEventListener('timeupdate',()=>{const e=document.getElementById('pbar');if(e&&au.duration){e.style.width=(au.currentTime/au.duration*100)+'%';document.getElementById('ptime').textContent=mmss(au.currentTime);document.getElementById('pdur').textContent=mmss(au.duration)}});
+const mmss=s=>`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+function media(title){
+ if(!('mediaSession' in navigator))return;
+ try{navigator.mediaSession.metadata=new MediaMetadata({title,artist:'출근길 성경 통독',album:P?`${P.n}일째`:''});
+ const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(P&&!P.playing)toggle()});ms.setActionHandler('pause',()=>{if(P&&P.playing)toggle()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
+ ms.setActionHandler('seekbackward',()=>{au.currentTime=Math.max(0,au.currentTime-15)});}catch(e){}
+}
+function drawPlay(){
+ if(!P)return;const n=P.n,it=P.q[P.i],chs=P.q.filter(x=>x.t==='ch'),ci=it&&it.t==='ch'?chs.indexOf(it)+1:0;
+ const stg=P.done?3:!it?3:it.t==='pr'?(it.k==='before'?0:2):1;
+ let sn,title,detail='',body='';
+ if(stg===0){sn='시작 기도';title=PRAYERS.before.title;body=PRAYERS.before.text}
+ else if(stg===1){sn=`성경 봉독 · ${ci} / ${chs.length}장`;title=`${B[it.b].name}\n${it.c}장`;const left=chs.slice(ci-1).reduce((t,x)=>t+(S.dur[x.b+':'+x.c]||(x.b==='시편'?150:360)),0);detail=P.note||`오늘 남은 시간 약 ${Math.max(1,Math.round(left/60/S.speed))}분`}
+ else if(stg===2){sn='마침 기도';title=PRAYERS.after.title;body=PRAYERS.after.text}
+ else{sn='오늘 분량 끝';title=isRead(n)?'통독을 마쳤어요':'마침 기도까지 끝났어요';detail=isRead(n)?'수고하셨어요! 읽은 날에 표시했어요.':`봉독 파일이 없던 장이 ${P.missing}장 있어서 읽은 날로 표시하지 않았어요.`}
+ const steps=['시작 기도','성경 봉독','마침 기도'].map((l,i)=>`<div class="${i<stg?'done':i===stg?'on':''}"><i></i><span>${i<stg?'✓ ':''}${l}</span></div>`).join('');
+ $('#play').style.cssText=secVars(daySec(n));
+ $('#play').innerHTML=`<div class="in">
+ <button class="row sub" data-stop style="justify-content:flex-start;gap:6px;min-height:44px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}일째 · ${esc(dayShort(n))}</button>
+ <div class="steps">${steps}</div>
+ <div class="stage"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘 분량을 읽은 날로 표시해요'}</p>`:''}
+ ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 소감 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
+ ${stg===1?`<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"><div class="bar" style="height:6px"><i id="pbar" style="width:0"></i></div><div class="row muted"><span id="ptime">0:00</span><span id="pdur"></span></div></div>`:''}
+ ${stg===1?`<div class="row" style="margin-bottom:4px"><span class="sub" style="font-weight:500">봉독 속도</span><div class="speeds">${[0.8,1,1.2,1.5].map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}">${v===1?'1.0':v}배</button>`).join('')}</div></div>
+ <p class="muted" style="text-align:right">고른 속도는 다음 날에도 그대로예요</p>`:''}
+ ${stg<3?`<div class="ctrls"><button class="s" data-back15 aria-label="15초 뒤로">−15초</button><button class="p" data-toggle aria-label="${P.playing?'일시 정지':'이어서 통독'}" style="color:var(--onsec)">${P.playing?'<svg width="54" height="54" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg width="54" height="54" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'}</button><button class="s" data-next aria-label="다음으로 넘기기">다음</button></div>
+ <p class="muted" style="text-align:center;margin-top:16px;line-height:1.6">${S.keepAwake?'통독하는 동안 화면이 켜져 있어요':'봉독은 화면이 꺼져도 이어져요'}<br>차량 블루투스 버튼으로도 멈추고 넘길 수 있어요</p>`:''}
+ </div>`;
+}
+
+/* ---------- speech to text for notes ---------- */
+let rec=null;
+function micToggle(){
+ const st=$('#micState'),btn=$('#micBtn'),ta=$('#noteText');
+ if(rec){rec.stop();return}
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){st.textContent='이 화면에서는 말로 적기가 안 돼요. 키보드의 마이크 버튼으로 말해 보세요.';ta.focus();return}
+ try{rec=new SR();rec.lang='ko-KR';rec.continuous=true;rec.interimResults=true;}catch(e){st.textContent='말로 적기를 시작하지 못했어요.';rec=null;return}
+ const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
+ rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else interim+=r[0].transcript}ta.value=base+fin+interim};
+ rec.onerror=e=>{st.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'마이크를 쓸 수 없어요. 키보드의 마이크 버튼으로 말해 보세요.':'잘 못 알아들었어요. 다시 눌러 말해 주세요.'};
+ rec.onend=()=>{rec=null;btn.classList.remove('rec');btn.setAttribute('aria-label','말로 소감 남기기 시작');if(!/못|없어요|다시/.test(st.textContent))st.textContent='다 적었어요. 고칠 곳은 고치고 저장을 눌러요'};
+ rec.start();btn.classList.add('rec');btn.setAttribute('aria-label','말로 적기 끝내기');st.textContent='말씀하세요. 다 말했으면 버튼을 다시 눌러요';
+}
+
+/* ---------- prayer recording ---------- */
+let recK=null,mr=null,chunks=[];
+async function prayerRecord(k){
+ if(mr&&recK===k){mr.stop();return}
+ if(mr)return;
+ try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});chunks=[];mr=new MediaRecorder(stream);recK=k;
+  mr.ondataavailable=e=>chunks.push(e.data);
+  mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});mr=null;recK=null;await setPrayer(k,blob);toast('내 목소리로 바꿨어요')};
+  mr.start();render()}catch(e){mr=null;recK=null;toast('여기서는 마이크를 쓸 수 없어요. 녹음 파일 올리기를 써 주세요.')}
+}
+async function setPrayer(k,blob){try{await idb('prayers','readwrite',s=>blob?s.put({blob},k):s.delete(k));prayerRec[k]=blob?{blob}:null}catch(e){toast('저장하지 못했어요')}render()}
+function prayerTest(k){const r=prayerRec[k];if(r&&r.blob){const u=URL.createObjectURL(r.blob);au.src=u;au.playbackRate=1;au.play().catch(()=>{})}else speak(PRAYERS[k].text)}
+
+/* ---------- import audio files ---------- */
+async function importFiles(list){
+ const msg=$('#importMsg');let ok=0,bad=[];
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ const arr=[...list];
+ for(let i=0;i<arr.length;i++){const f=arr[i];const p=parseName(f.name);if(!p){bad.push(f.name);continue}
+  try{await putFile(p[0]+':'+p[1],{blob:f,name:f.name,size:f.size});fileKeys.add(p[0]+':'+p[1]);ok++}catch(e){bad.push(f.name)}
+  if(msg&&i%5===0)msg.textContent=`넣는 중… ${i+1} / ${arr.length}`}
+ render();const m=$('#importMsg');if(m)m.textContent=`${ok}개를 넣었어요.`+(bad.length?` 이름을 못 알아본 파일 ${bad.length}개: ${bad.slice(0,3).join(', ')}${bad.length>3?' 등':''}`:'');
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button,a,[data-day]');if(!t)return;const d=t.dataset;
+ if(d.play){startPlay(+d.play);return}
+ if(d.stop!==undefined){stopPlay();return}
+ if(d.toggle!==undefined){toggle();return}
+ if(d.next!==undefined){next();return}
+ if(d.back15!==undefined){if(au.src)au.currentTime=Math.max(0,au.currentTime-15);return}
+ if(d.speed){S.speed=+d.speed;save();au.playbackRate=P&&P.q[P.i]&&P.q[P.i].t==='ch'?S.speed:au.playbackRate;P?drawPlay():render();return}
+ if(d.filter){planFilter=+d.filter;render();return}
+ if(d.mark){const n=+d.mark;if(isRead(n))delete S.read[n];else S.read[n]=Date.now();save();document.getElementById('sheet')?.remove();P?drawPlay():render();return}
+ if(d.notefor){noteDay=+d.notefor;document.getElementById('sheet')?.remove();if(P)stopPlay();location.hash='note';render();return}
+ if(d.share){const[dn,ts]=d.share.split(':');shareCard(dn,+ts);return}
+ if(d.delnote){const[dn,ts]=d.delnote.split(':');S.notes[dn]=(S.notes[dn]||[]).filter(x=>x.ts!=+ts);if(!S.notes[dn].length)delete S.notes[dn];save();render();return}
+ if(d.ptest){prayerTest(d.ptest);return}
+ if(d.prec){prayerRecord(d.prec);return}
+ if(d.prev){setPrayer(d.prev,null);return}
+ if(t.tagName==='TR'||t.closest('.cells')){if(d.day)daySheet(+d.day);return}
+ switch(t.id){
+  case 'micBtn':micToggle();break;
+  case 'noteSave':{const v=$('#noteText').value.trim();if(!v){toast('적은 내용이 없어요');break}const n=noteDay||todayIdx();(S.notes[n]=S.notes[n]||[]).push({ts:Date.now(),text:v});save();toast(`✓ ${n}일째 분량에 저장했어요`);render();break}
+  case 'tgVerse':S.showVerse=!S.showVerse;save();render();break;
+  case 'tgAwake':S.keepAwake=!S.keepAwake;save();render();break;
+  case 'clearFiles':{const s=sheet(`<h3 style="font-size:20px">봉독 음성 파일 ${fileKeys.size}개를 모두 지울까요?</h3><p class="muted">지우면 다시 가져와야 해요. 읽은 날과 소감은 그대로예요.</p><button class="btn sec" id="clearYes">모두 지우기</button>`);s.querySelector('#clearYes').onclick=async()=>{try{await idb('files','readwrite',x=>x.clear());fileKeys.clear()}catch(e){}s.remove();render()};break}
+  case 'copyData':{const txt=backupText();try{await navigator.clipboard.writeText(txt);toast('기록을 복사했어요. 메모 앱 같은 곳에 붙여 넣어 두세요')}catch(e){$('#pasteData').value=txt;toast('복사가 안 돼서 아래 칸에 넣어 뒀어요. 길게 눌러 복사해 주세요')}break}
+  case 'restoreData':{if(!restoreFrom($('#pasteData').value))toast('붙여 넣은 글이 기록 모양이 아니에요');break}
+  case 'saveFile':{saveBackup();break}
+  case 'gConnect':{const fo=$('#gFolder'),ci=$('#gClientId');if(fo){S.gFolder=fo.value.trim()}if(ci){S.gClientId=ci.value.trim()}save();
+   const m=$('#gMsg');if(!folderId(S.gFolder)){m.textContent='드라이브 폴더 주소를 넣어 주세요';break}if(!S.gClientId){m.textContent='구글 연결 번호를 넣어 주세요';break}
+   m.textContent='구글에 연결하는 중…';
+   try{await driveToken(true);m.textContent='파일을 세는 중…';const k=await driveList();toast(`드라이브에서 ${k.toLocaleString()}장을 찾았어요`);render()}
+   catch(e){m.textContent=/gis/.test(e.message)?'구글 로그인 창을 열지 못했어요. 인터넷을 확인해 주세요':/popup/.test(e.message)?'로그인 창이 닫혔어요. 다시 눌러 주세요':'연결하지 못했어요. 폴더 주소와 연결 번호를 확인해 주세요'}
+   break}
+ }
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.id==='startDate'&&/^\d{4}-\d{2}-\d{2}$/.test(t.value)){S.start=t.value;save();render.scrolled=0;render()}
+ if(t.id==='urlTpl'){S.urlTpl=t.value.trim();save()}
+ if(t.id==='gFolder'){S.gFolder=t.value.trim();S.gMap=null;S.gListed=0;save()}
+ if(t.id==='gClientId'){S.gClientId=t.value.trim();gTok=null;save()}
+ if(t.id==='addFiles'&&t.files.length)importFiles(t.files);
+ if(t.dataset&&t.dataset.pup&&t.files[0])setPrayer(t.dataset.pup,t.files[0]);
+});
+
+/* ---------- splash & start ---------- */
+function splash(){
+ const v=verseFor(),sp=$('#splash');
+ sp.innerHTML=`<svg width="86" height="86" viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18c7-3 15-3 22 1 7-4 15-4 22-1v30c-7-3-15-3-22 1-7-4-15-4-22-1z" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/><path d="M32 19v30M32 6v9M27.5 10.5h9" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>
+ <h1>출근길 성경 통독</h1><p class="s1">365일, 성경 목차대로</p>
+ ${S.showVerse?`<div class="vc"><p class="k">오늘의 말씀</p><p class="v">“${esc(v[0])}”</p><p class="r">${esc(v[1])}</p></div>`:''}
+ <p class="ft">${S.showVerse?'3초 보였다가 넘어가요 · 누르면 바로 넘어가요':'누르면 바로 넘어가요'}</p>`;
+ const go=()=>{sp.style.opacity=0;setTimeout(()=>sp.remove(),400)};
+ sp.onclick=go;setTimeout(go,S.showVerse?3000:1000);
+}
+splash();route();
+Promise.all([loadKeys(),loadPrayers()]).then(render);
+if(driveOn()&&location.protocol==='https:')loadGis().catch(()=>{});
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script></body></html>
