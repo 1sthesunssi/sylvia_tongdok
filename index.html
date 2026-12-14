@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>출근길 성경 통독</title>
-<meta name="claude:search" content="한 사람이 쓰는 365일 성경 통독 앱입니다. 한 번 누르면 시작 기도, 그날 분량의 성경 봉독 음성, 마침 기도가 이어서 나오고, 통독 일정표와 진도, 못 읽은 날, 말로 남기는 소감 노트가 있습니다. 성경 구간마다 색이 다르고 폴드폰의 접은 화면과 펼친 화면에 맞춰집니다. 성경 읽기표, 오디오 성경, 통독 플래너와 비슷합니다.">
+<meta name="claude:search" content="한 사람이 쓰는 365일 성경 통독 앱입니다. 한 번 누르면 시작 기도, 그날 분량의 성경 봉독 음성, 마침 기도가 이어서 나오고, 통독 일정표와 진도, 못 읽은 날, 말로 남기는 후기 노트가 있습니다. 성경 구간마다 색이 다르고 폴드폰의 접은 화면과 펼친 화면에 맞춰집니다. 성경 읽기표, 오디오 성경, 통독 플래너와 비슷합니다.">
 <meta name="theme-color" content="#4A3D7A">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,7 +271,7 @@ const parseName=fn=>{
 };
 
 /* ---------- routing / rendering ---------- */
-const TABS=[['today','오늘'],['plan','일정표'],['note','소감']];
+const TABS=[['today','오늘'],['plan','일정표'],['note','후기']];
 let tab='today',planFilter=-1,noteDay=null,planMiss=false;
 const route=()=>{let h=location.hash.slice(1);if(h==='progress'){h='plan';planMiss=true}tab=['today','plan','note','setup','info'].includes(h)?h:'today';render()};
 addEventListener('hashchange',route);
@@ -327,15 +327,15 @@ function planHTML(){
 function noteHTML(){
  const n=noteDay||todayIdx();
  const all=[];Object.keys(S.notes).forEach(d=>(S.notes[d]||[]).forEach(x=>all.push([+d,x])));all.sort((a,b)=>b[1].ts-a[1].ts);
- return `<div style="${secVars(daySec(n))}"><h2 class="h2">소감 노트</h2>
+ return `<div style="${secVars(daySec(n))}"><h2 class="h2">후기 노트</h2>
  <p class="lead">${n}일째 · ${esc(dayTitle(n))}${isRead(n)?' · '+fmtD(S.read[n])+' 통독':''}</p>
- <button class="mic" id="micBtn" aria-label="말로 소감 남기기 시작">${micIco}</button>
+ <button class="mic" id="micBtn" aria-label="말로 후기 남기기 시작">${micIco}</button>
  <p class="muted" id="micState" style="text-align:center">버튼을 누르고 말하면 글로 적혀요</p>
  <textarea id="noteText" placeholder="마음에 남은 말씀, 느낌을 적어요" style="margin-top:12px"></textarea>
  <div class="row" style="margin-top:10px"><span class="muted">통독한 실제 날짜와 분량이 함께 남아요</span><button class="btn sec" id="noteSave">저장</button></div>
  <p class="muted" style="margin-top:12px;line-height:1.6">말로 적기는 화면이 켜져 있고 앱이 열려 있을 때, 인터넷이 될 때만 돼요. 운전 중에는 말고 차를 세운 뒤에 해 주세요. 안 되면 키보드의 마이크 버튼으로 말해도 글로 적혀요.</p>
- <h3 style="font-size:18px;margin:24px 0 4px">지난 소감</h3>
- ${all.length?all.map(([d,x])=>`<div class="note"><div class="row" style="align-items:flex-start"><div><b>${d}일째 · ${esc(dayShort(d))}</b><p class="muted" style="margin-top:2px">${isRead(d)?fmtD(S.read[d])+' 통독':'아직 통독 전'} · 소감 ${fmtS(new Date(x.ts))}</p></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sec small" data-share="${d}:${x.ts}" style="${secVars(daySec(d))}">공유</button><button class="btn soft small" data-delnote="${d}:${x.ts}">지우기</button></div></div><p class="t">${esc(x.text)}</p></div>`).join(''):'<p class="muted">아직 남긴 소감이 없어요.</p>'}
+ <h3 style="font-size:18px;margin:24px 0 4px">지난 후기</h3>
+ ${all.length?all.map(([d,x])=>`<div class="note"><div class="row" style="align-items:flex-start"><div><b>${d}일째 · ${esc(dayShort(d))}</b><p class="muted" style="margin-top:2px">${isRead(d)?fmtD(S.read[d])+' 통독':'아직 통독 전'} · 후기 ${fmtS(new Date(x.ts))}</p></div><div style="display:flex;gap:6px;flex-shrink:0"><button class="btn sec small" data-share="${d}:${x.ts}" style="${secVars(daySec(d))}">공유</button><button class="btn soft small" data-delnote="${d}:${x.ts}">지우기</button></div></div><p class="t">${esc(x.text)}</p></div>`).join(''):'<p class="muted">아직 남긴 후기가 없어요.</p>'}
  </div>`;
 }
 
@@ -368,7 +368,7 @@ function setupHTML(){
  <div class="chips" style="margin-bottom:0"><label class="btn small" style="cursor:pointer">파일 가져오기<input type="file" accept="audio/*,.mp3,.m4a" multiple id="addFiles" class="hide"></label><button class="btn soft small" id="clearFiles">모두 지우기</button></div>
  <p class="muted" id="importMsg" style="margin-top:8px"></p></details>
  <details class="card"><summary><b>내 기록 백업 · 되살리기</b></summary>
- <p class="muted" style="margin:8px 0;line-height:1.6">읽은 날, 소감, 설정은 이 폰에만 저장돼요. 폰을 잃어버리면 사라지니 한 달에 한 번 \u201c기록 파일로 저장\u201d을 눌러 내 파일에 남겨 두세요. 새 폰에서 \u201c기록 파일 불러오기\u201d로 되살려요. 음성 파일은 들어가지 않아요.</p>
+ <p class="muted" style="margin:8px 0;line-height:1.6">읽은 날, 후기, 설정은 이 폰에만 저장돼요. 폰을 잃어버리면 사라지니 한 달에 한 번 \u201c기록 파일로 저장\u201d을 눌러 내 파일에 남겨 두세요. 새 폰에서 \u201c기록 파일 불러오기\u201d로 되살려요. 음성 파일은 들어가지 않아요.</p>
  <div class="chips"><button class="btn small" id="saveFile">기록 파일로 저장</button><label class="btn soft small" style="cursor:pointer">기록 파일 불러오기<input type="file" accept=".json,application/json,text/plain" id="loadFile" class="hide"></label><button class="btn soft small" id="copyData">기록 복사하기</button></div>
  <textarea id="pasteData" placeholder="복사해 둔 기록을 여기에 붙여 넣어요" style="min-height:80px"></textarea>
  <button class="btn soft small" id="restoreData" style="margin-top:8px">붙여 넣은 기록으로 되살리기</button></details>
@@ -384,7 +384,7 @@ function infoHTML(){
  ${r('오늘의 말씀','한국천주교주교회의 『성경』에서 고른 짧은 구절 '+VERSES.length+'개. 굿뉴스 성경 본문과 한 글자씩 맞춰 보았어요. 하루에 하나씩, 금방 되풀이되지 않게 나와요.')}
  ${r('성경 봉독 음성','굿뉴스(가톨릭 정보) 성경 낭독 · 개인 통독용으로만 써요')}
  ${r('기도문 목소리','처음에는 폰의 컴퓨터 목소리 · 설정에서 내 목소리로 바꿀 수 있어요')}
- ${r('내 기록','읽은 날, 소감, 음성 파일은 이 폰 안에만 저장돼요')}`;
+ ${r('내 기록','읽은 날, 후기, 음성 파일은 이 폰 안에만 저장돼요')}`;
 }
 
 function render(){
@@ -434,7 +434,7 @@ async function shareCard(d,ts){
  c.fillStyle='#FFFFFF';c.textBaseline='top';
  c.globalAlpha=.9;c.font=sans('400 34px');c.fillText(`출근길 성경 통독 · ${d}일째 / 365일`,pad,96);c.globalAlpha=1;
  c.font=sans('700 62px');tl.forEach((l,i)=>c.fillText(l,pad,156+i*80));
- c.font=sans('400 36px');c.fillText(isRead(d)?`${fmtL(S.read[d])} 통독`:`${fmtL(x.ts)} 소감`,pad,156+tl.length*80+20);
+ c.font=sans('400 36px');c.fillText(isRead(d)?`${fmtL(S.read[d])} 통독`:`${fmtL(x.ts)} 후기`,pad,156+tl.length*80+20);
  // quote mark
  const top=bandH+70;c.fillStyle=sec.c;c.globalAlpha=.35;c.font='700 120px serif';c.fillText('“',pad-6,top-30);c.globalAlpha=1;
  const footY=H-80;let size=46,lines;
@@ -444,13 +444,13 @@ async function shareCard(d,ts){
  const bodyH=lines.length*size*1.75,y0=top+70+Math.max(0,(footY-40-top-70-bodyH)/2);
  lines.forEach((l,i)=>c.fillText(l,pad,y0+i*size*1.75));
  c.font=sans('400 30px');c.fillStyle=sec.c;c.textBaseline='alphabetic';
- c.fillText('출근길 성경 통독 · 실비아의 소감',pad,footY);c.textAlign='right';c.fillText(sec.n,W-pad,footY);c.textAlign='left';
+ c.fillText('출근길 성경 통독 · 실비아의 후기',pad,footY);c.textAlign='right';c.fillText(sec.n,W-pad,footY);c.textAlign='left';
  const blob=await new Promise(r=>cv.toBlob(r,'image/png'));
- const file=blob&&new File([blob],`통독소감-${d}일째.png`,{type:'image/png'});
- try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:`${d}일째 통독 소감`});return}}
+ const file=blob&&new File([blob],`통독후기-${d}일째.png`,{type:'image/png'});
+ try{if(file&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:`${d}일째 통독 후기`});return}}
  catch(e){if(e&&e.name==='AbortError')return}
  const url=cv.toDataURL('image/png');
- sheet(`<h3 style="font-size:20px">소감 그림</h3><img src="${url}" alt="${d}일째 통독 소감 그림" style="width:100%;border-radius:12px;margin:10px 0"><p class="muted" style="line-height:1.6">그림을 길게 눌러 저장한 뒤 인스타그램이나 페이스북에 올려요. 저절로 올라가지는 않아요.</p>`);
+ sheet(`<h3 style="font-size:20px">후기 그림</h3><img src="${url}" alt="${d}일째 통독 후기 그림" style="width:100%;border-radius:12px;margin:10px 0"><p class="muted" style="line-height:1.6">그림을 길게 눌러 저장한 뒤 인스타그램이나 페이스북에 올려요. 저절로 올라가지는 않아요.</p>`);
 }
 
 /* ---------- sheet ---------- */
@@ -459,7 +459,7 @@ function daySheet(n){
  const s=sheet(`<p class="muted">${n}일째 · ${fmt(dayDate(n))}</p><h3 style="font-size:22px;line-height:1.35" >${esc(dayTitle(n))}</h3><p class="muted">${chList(n).length}장 · 약 ${estMin(n)}분 · ${isRead(n)?'✓ '+fmtD(S.read[n])+'에 통독':'아직 안 읽음'}</p>
  ${P&&!P.done&&P.n===n?`<button class="btn sec" data-open style="${secVars(daySec(n))}">지금 통독 중 · 크게 보기</button>`:`<button class="btn sec" data-play="${n}" style="${secVars(daySec(n))}">${P&&!P.done?'이날 통독하기 (지금 통독은 멈춰요)':isRead(n)?'이날 다시 통독하기':'이날 통독하기'}</button>`}
  <button class="btn soft" data-mark="${n}">${isRead(n)?'읽음 표시 지우기':'읽은 날로 표시 (종이 성경으로 읽었을 때)'}</button>
- <button class="btn soft" data-notefor="${n}">이날 소감 남기기</button>`);
+ <button class="btn soft" data-notefor="${n}">이날 후기 남기기</button>`);
 }
 
 /* ---------- player ---------- */
@@ -606,7 +606,7 @@ function drawPlay(){
  <div class="row" style="flex:none"><button class="row sub" data-min aria-label="작게 하고 메뉴 보기 (통독은 계속돼요)" style="justify-content:flex-start;gap:6px;min-height:44px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}일째 · ${esc(dayShort(n))}</button>${stg<3?'<button class="endbtn" data-stop>끝내기</button>':''}</div>
  <div class="steps">${steps}</div>
  <div class="stage"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘 분량을 읽은 날로 표시해요'}</p>`:''}
- ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 소감 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
+ ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 후기 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
  ${stg===1?`<div class="seekbox"><input type="range" id="pseek" class="seek" min="0" max="1000" step="1" value="0" aria-label="봉독 위치, 밀어서 옮기기"><div class="row muted"><span id="ptime">0:00</span><span id="pdur"></span></div></div>`:''}
  ${stg===1?`<div class="spdrow"><span class="sub">속도</span><div class="speeds">${SPEEDS.map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}">${v===1?'1.0':v}배</button>`).join('')}</div></div>`:''}
  ${stg<3?`<div class="ctrls"><button class="s" data-back15 aria-label="15초 뒤로">−15초</button><button class="p" data-toggle aria-label="${P.playing?'일시 정지':'이어서 통독'}" style="color:var(--onsec)">${P.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'}</button>${stg===1?'<button class="s" data-fwd15 aria-label="15초 앞으로">+15초</button>':'<button class="s" data-next aria-label="다음으로 넘기기">다음</button>'}</div>
@@ -626,7 +626,7 @@ function micToggle(){
  const base=ta.value?ta.value.replace(/\s*$/,' '):'';let fin='';
  rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript+' ';else interim+=r[0].transcript}ta.value=base+fin+interim};
  rec.onerror=e=>{st.textContent=e.error==='not-allowed'||e.error==='service-not-allowed'?'마이크를 쓸 수 없어요. 키보드의 마이크 버튼으로 말해 보세요.':'잘 못 알아들었어요. 다시 눌러 말해 주세요.'};
- rec.onend=()=>{rec=null;btn.classList.remove('rec');btn.setAttribute('aria-label','말로 소감 남기기 시작');if(!/못|없어요|다시/.test(st.textContent))st.textContent='다 적었어요. 고칠 곳은 고치고 저장을 눌러요'};
+ rec.onend=()=>{rec=null;btn.classList.remove('rec');btn.setAttribute('aria-label','말로 후기 남기기 시작');if(!/못|없어요|다시/.test(st.textContent))st.textContent='다 적었어요. 고칠 곳은 고치고 저장을 눌러요'};
  rec.start();btn.classList.add('rec');btn.setAttribute('aria-label','말로 적기 끝내기');st.textContent='말씀하세요. 다 말했으면 버튼을 다시 눌러요';
 }
 
@@ -684,7 +684,7 @@ document.addEventListener('click',async e=>{
   case 'noteSave':{const v=$('#noteText').value.trim();if(!v){toast('적은 내용이 없어요');break}const n=noteDay||todayIdx();(S.notes[n]=S.notes[n]||[]).push({ts:Date.now(),text:v});save();toast(`✓ ${n}일째 분량에 저장했어요`);render();break}
   case 'tgVerse':S.showVerse=!S.showVerse;save();render();break;
   case 'tgAwake':S.keepAwake=!S.keepAwake;save();render();break;
-  case 'clearFiles':{const s=sheet(`<h3 style="font-size:20px">봉독 음성 파일 ${fileKeys.size}개를 모두 지울까요?</h3><p class="muted">지우면 다시 가져와야 해요. 읽은 날과 소감은 그대로예요.</p><button class="btn sec" id="clearYes">모두 지우기</button>`);s.querySelector('#clearYes').onclick=async()=>{try{await idb('files','readwrite',x=>x.clear());fileKeys.clear()}catch(e){}s.remove();render()};break}
+  case 'clearFiles':{const s=sheet(`<h3 style="font-size:20px">봉독 음성 파일 ${fileKeys.size}개를 모두 지울까요?</h3><p class="muted">지우면 다시 가져와야 해요. 읽은 날과 후기는 그대로예요.</p><button class="btn sec" id="clearYes">모두 지우기</button>`);s.querySelector('#clearYes').onclick=async()=>{try{await idb('files','readwrite',x=>x.clear());fileKeys.clear()}catch(e){}s.remove();render()};break}
   case 'copyData':{const txt=backupText();try{await navigator.clipboard.writeText(txt);toast('기록을 복사했어요. 메모 앱 같은 곳에 붙여 넣어 두세요')}catch(e){$('#pasteData').value=txt;toast('복사가 안 돼서 아래 칸에 넣어 뒀어요. 길게 눌러 복사해 주세요')}break}
   case 'restoreData':{if(!restoreFrom($('#pasteData').value))toast('붙여 넣은 글이 기록 모양이 아니에요');break}
   case 'saveFile':{saveBackup();break}
