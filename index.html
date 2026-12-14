@@ -12,7 +12,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@500&display=swap">
 <style>:root{color-scheme:light dark;--brand:#4A3D7A;--bg:#FFFFFF;--ink:#1C1B22;--sub:#5F5C6B;--soft:#F3F1F8;--line:#ECEAF2;--track:#EEECF4;--miss:#E8A85C;--missInk:#7A4A12;--missBg:#FBF4EC;--card:#FAF7F8;--sec:#B23A48;--tint:#FBEBED;--onsec:#FFFFFF}
-@media(prefers-color-scheme:dark){:root{--brand:#B6A8EA;--bg:#14131A;--ink:#F4F2FA;--sub:#A9A6B6;--soft:#24222D;--line:#2A2834;--track:#33313D;--missInk:#F0C08A;--missBg:#2D2419;--card:#1D1B24;--onsec:#14131A}}
+[data-theme=dark]{color-scheme:dark;--brand:#B6A8EA;--bg:#14131A;--ink:#F4F2FA;--sub:#A9A6B6;--soft:#24222D;--line:#2A2834;--track:#33313D;--missInk:#F0C08A;--missBg:#2D2419;--card:#1D1B24;--onsec:#14131A}
+[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);overscroll-behavior-y:none}
 body{font:16px/1.55 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
@@ -73,7 +74,7 @@ h1,h2,h3,p{margin:0}
 .chip{padding:9px 14px;border-radius:999px;background:var(--soft);font-size:14px;min-height:40px}
 .chip.on{background:var(--c,var(--brand));color:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;font-size:16px}
-@media(prefers-color-scheme:dark){.btn{color:#14131A}.chip.on{color:#14131A}}
+[data-theme=dark] .btn{color:#14131A}[data-theme=dark] .chip.on{color:#14131A}
 .btn.soft{background:var(--soft);color:var(--ink)}
 .btn.sec{background:var(--sec);color:var(--onsec)}
 .btn.small{min-height:40px;padding:0 14px;font-size:14px}
@@ -190,12 +191,15 @@ const SEC=[
  {n:'신약',c:'#A0661A',t:'#FBF1E1',d:'#E0B36A'}];
 const B={};BOOKS.forEach(b=>B[b[0]]={a:b[0],name:b[1],chs:b[2],sec:b[3],gn:b[4]});
 const WD=['일','월','화','수','목','금','토'];
-const dark=matchMedia('(prefers-color-scheme: dark)');
+const mqDark=matchMedia('(prefers-color-scheme: dark)');
+const dark={get matches(){return S.theme==='dark'||(S.theme==='auto'&&mqDark.matches)}};
+const applyTheme=()=>{const t=dark.matches?'dark':'light';document.documentElement.dataset.theme=t;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t==='dark'?'#14131A':'#4A3D7A'};
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='tongdok.v1';
-let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0};
+let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light'};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+applyTheme();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 화면에서는 기록이 저장되지 않아요')}};
 const toast=m=>{const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)};
 
@@ -307,7 +311,7 @@ function planHTML(){
   return `<tr class="click ${n===t?'today':''}" data-day="${n}" id="d${n}" style="${secVars(sx)}"><td class="dn">${n}</td><td class="dt">${fmtS(dayDate(n))} ${WD[dayDate(n).getDay()]}</td><td><span class="dot" style="background:${c}"></span>${esc(dayShort(n))}</td><td class="ck">${isRead(n)?'✓ '+fmtS(new Date(S.read[n])):''}</td></tr>`}).join('');
  return head+`<div class="chips"><button class="chip ${planFilter<0?'on':''}" data-filter="-1">전체</button>${SEC.map((x,k)=>`<button class="chip ${planFilter===k?'on':''}" data-filter="${k}" style="--c:${dark.matches?x.d:x.c}">${x.n}</button>`).join('')}</div>
  <p class="muted" style="margin:-6px 0 8px">줄을 누르면 그날을 통독하거나 읽은 날로 표시해요</p>
- <table><thead><tr><th>일차</th><th>예정일</th><th>성경 구절</th><th>날짜</th></tr></thead><tbody>${rows}</tbody></table>`;
+ <table><thead><tr><th>일차</th><th>목표일</th><th>성경 구절</th><th>날짜</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function noteHTML(){
@@ -335,6 +339,7 @@ function setupHTML(){
  <div class="card"><b>통독 시작일</b><p class="muted" style="margin-bottom:8px">이 날이 1일째예요. 바꾸면 오늘 차례도 바뀌어요.</p><input type="date" id="startDate" value="${S.start}"></div>
  ${tg('tgVerse',S.showVerse,'오프닝에서 오늘의 말씀 보기',S.showVerse?'켜짐 · 말씀을 3초 보여 줘요':'꺼짐 · 오프닝은 1초, 말씀은 오늘 화면에만')}
  ${tg('tgAwake',S.keepAwake,'통독하는 동안 화면 켜 두기','컴퓨터 목소리 기도는 화면이 꺼지면 멈출 수 있어서 켜 두는 게 좋아요')}
+ <div class="card"><b>화면 색</b><div class="speeds" style="margin-top:10px">${[['light','밝게'],['dark','어둡게'],['auto','폰 설정 따라']].map(([k,l])=>`<button class="${S.theme===k?'on':''}" data-thm="${k}" style="--sec:var(--brand)">${l}</button>`).join('')}</div></div>
  <div class="card"><b>봉독 속도</b><div class="speeds" style="margin-top:10px">${SPEEDS.map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}" style="--sec:var(--brand)">${v===1?'1.0':v}배</button>`).join('')}</div><p class="muted" style="margin-top:6px">고른 속도는 다음 날에도 그대로예요</p></div>
  <h3 style="font-size:18px;margin:22px 0 10px">기도문 목소리</h3>
  ${pc('before','시작 기도 · 성경을 읽기 전에')}${pc('after','마침 기도 · 성경을 읽고 난 후에')}
@@ -373,6 +378,7 @@ function infoHTML(){
 }
 
 function render(){
+ applyTheme();
  const n=todayIdx();
  const wide=matchMedia('(min-width:760px)').matches;
  const st=streak();
@@ -390,11 +396,11 @@ function render(){
  if(tab==='plan'||(wide&&tab==='today')){const el=document.getElementById('d'+n);if(el&&!render.scrolled){render.scrolled=1;setTimeout(()=>el.scrollIntoView({block:'center'}),0)}}
 }
 matchMedia('(min-width:760px)').addEventListener('change',render);
-dark.addEventListener('change',render);
+mqDark.addEventListener('change',()=>{applyTheme();render()});
 
 /* ---------- backup ---------- */
-const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
-function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
+const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,theme:S.theme,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
+function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','theme','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
 function saveBackup(){
  const d=new Date(),name=`통독기록-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  if(window.self!==window.top||/claude/.test(location.host)){$('#pasteData').value=backupText();toast('미리보기에서는 파일 저장이 안 돼요. 아래 칸의 글을 길게 눌러 복사해 두세요');return}
@@ -648,6 +654,7 @@ document.addEventListener('click',async e=>{
  if(d.back15!==undefined){seekBy(-15);return}
  if(d.fwd15!==undefined){seekBy(15);return}
  if(d.prevch!==undefined){if(!P)return;const cur=P.i;let j=cur-1;if(au.currentTime>5&&P.q[cur]&&P.q[cur].t==='ch'){au.currentTime=0;return}while(j>0&&P.q[j].t!=='ch')j--;if(j>0&&P.q[j].t==='ch'){P.i=j;step()}else{au.currentTime=0}return}
+ if(d.thm){S.theme=d.thm;save();applyTheme();render();return}
  if(d.speed){S.speed=+d.speed;save();au.playbackRate=P&&P.q[P.i]&&P.q[P.i].t==='ch'?S.speed:au.playbackRate;P?drawPlay():render();return}
  if(d.filter){planFilter=+d.filter;render();return}
  if(d.pview){S.planView=d.pview;save();render.scrolled=0;render();return}
