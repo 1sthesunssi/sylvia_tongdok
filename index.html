@@ -156,9 +156,12 @@ input[type=date],input[type=text],input[type=url]{font-size:16px;padding:10px 12
 #splash .vc .r{font-size:13px;opacity:.85;margin-top:4px}
 #splash .ft{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom));font-size:13px;opacity:.75}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;max-width:90vw}
-.prayerCard{background:var(--tint);border-radius:20px;padding:16px;width:100%;max-width:560px;max-height:40dvh;overflow-y:auto;box-sizing:border-box}
-.prayerCard .prayer{font-size:18px;line-height:1.75;color:var(--ink,inherit);margin:0 auto;text-align:center}
-@media (min-width:760px){.prayerCard .prayer{font-size:21px;line-height:1.85}}
+.prayerCard{background:var(--tint);border-radius:18px;padding:14px 12px;width:100%;max-width:560px;max-height:58dvh;overflow-y:auto;box-sizing:border-box}
+.prayerCard .prayer{font-size:clamp(14px,3.8vw,17px);line-height:1.55;letter-spacing:-0.03em;word-break:keep-all;overflow-wrap:break-word;text-wrap:balance;color:var(--ink,inherit);margin:0 auto;text-align:center;max-width:none}
+.stage.pr{justify-content:safe center;gap:6px}
+.stage.pr h1{font-size:clamp(20px,3dvh,26px)}
+.stage.pr .muted{font-size:13px}
+@media (min-width:760px){.prayerCard .prayer{font-size:19px;line-height:1.6}}
 .seek{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;margin:0;--p:0%}
 .seek::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:linear-gradient(to right,var(--sec) var(--p),var(--track) var(--p))}
 .seek::-moz-range-track{height:8px;border-radius:999px;background:linear-gradient(to right,var(--sec) var(--p),var(--track) var(--p))}
@@ -617,7 +620,7 @@ function drawPlay(){
  $('#play').innerHTML=`<div class="in">
  <div class="row" style="flex:none"><button class="row sub" data-min aria-label="작게 하고 메뉴 보기 (통독은 계속돼요)" style="justify-content:flex-start;gap:6px;min-height:44px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}일째 · ${esc(dayShort(n))}</button>${stg<3?'<button class="endbtn" data-stop>끝내기</button>':''}</div>
  <div class="steps">${steps}</div>
- <div class="stage"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘 분량을 읽은 날로 표시해요'}</p>`:''}
+ <div class="stage${body?' pr':''}"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘 분량을 읽은 날로 표시해요'}</p>`:''}
  ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 후기 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
  ${stg===1?`<div class="seekbox"><input type="range" id="pseek" class="seek" min="0" max="1000" step="1" value="0" aria-label="봉독 위치, 밀어서 옮기기"><div class="row muted"><span id="ptime">0:00</span><span id="pdur"></span></div></div>`:''}
  ${stg===1?`<div class="spdrow"><span class="sub">속도</span><div class="speeds">${SPEEDS.map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}">${v===1?'1.0':v}배</button>`).join('')}</div></div>`:''}
