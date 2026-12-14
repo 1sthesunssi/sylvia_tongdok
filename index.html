@@ -529,7 +529,7 @@ async function drivePrepare(n){
  const need=chList(n).map(([b,c])=>b+':'+c).filter(k=>!fileKeys.has(k));if(!need.length)return;
  try{
   await driveToken();
-  if(!S.gMap||(need.some(k=>!S.gMap[k])&&Date.now()-(S.gListed||0)>60e3))await driveList();
+  if(!S.gMap||Date.now()-(S.gListed||0)>5*60e3||(need.some(k=>!S.gMap[k])&&Date.now()-(S.gListed||0)>60e3))await driveList();
   for(const k of need)await driveFetch(k);
  }catch(e){if(P){P.note='구글 드라이브에 연결하지 못했어요';drawPlay()}}
 }
