@@ -307,7 +307,7 @@ function planHTML(){
   return `<tr class="click ${n===t?'today':''}" data-day="${n}" id="d${n}" style="${secVars(sx)}"><td class="dn">${n}</td><td class="dt">${fmtS(dayDate(n))} ${WD[dayDate(n).getDay()]}</td><td><span class="dot" style="background:${c}"></span>${esc(dayShort(n))}</td><td class="ck">${isRead(n)?'✓ '+fmtS(new Date(S.read[n])):''}</td></tr>`}).join('');
  return head+`<div class="chips"><button class="chip ${planFilter<0?'on':''}" data-filter="-1">전체</button>${SEC.map((x,k)=>`<button class="chip ${planFilter===k?'on':''}" data-filter="${k}" style="--c:${dark.matches?x.d:x.c}">${x.n}</button>`).join('')}</div>
  <p class="muted" style="margin:-6px 0 8px">줄을 누르면 그날을 통독하거나 읽은 날로 표시해요</p>
- <table><thead><tr><th>일차</th><th>날짜</th><th>분량</th><th>통독한 날</th></tr></thead><tbody>${rows}</tbody></table>`;
+ <table><thead><tr><th>일차</th><th>예정일</th><th>성경 구절</th><th>날짜</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function noteHTML(){
