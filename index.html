@@ -210,8 +210,9 @@ const applyTheme=()=>{const t=dark.matches?'dark':'light';document.documentEleme
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='tongdok.v1';
-let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light',bm:{}};
+let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light',bm:{},sync:{url:'',last:0,ok:0}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+S.sync=Object.assign({url:'',last:0,ok:0},S.sync||{});
 if(!S.gFolder)S.gFolder='1tYHMFn8EYfr9NdT1OEvuNWN9y5VHRob6';
 if(!S.gClientId)S.gClientId='1008634777540-8c6i2rd95ocis81ebmos29snn3m39q5e.apps.googleusercontent.com';
 applyTheme();
@@ -242,6 +243,50 @@ const readCount=()=>Object.keys(S.read).length;
 const streak=()=>{let n=todayIdx(),k=0;if(!isRead(n))n--;while(n>=1&&isRead(n)){k++;n--}return k};
 const secVars=(n)=>{const s=SEC[n];const dk=dark.matches;return `--sec:${dk?s.d:s.c};--tint:${dk?'color-mix(in srgb,'+s.d+' 18%,transparent)':s.t}`};
 const verseFor=()=>{const days=Math.floor(midnight(new Date()).getTime()/864e5);return VERSES[(days*7)%VERSES.length]};
+
+/* ---------- 진도 알림 (찬찬에게 진도 보내기) ---------- */
+const syncURL=()=>((S.sync&&S.sync.url)||'').trim();
+const pad2=v=>String(v).padStart(2,'0');
+const syncDate=()=>{const d=new Date();return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`};
+const syncDays=()=>Object.keys(S.read).map(Number).sort((a,b)=>a-b);
+const rangeStr=a=>{const o=[];for(let i=0;i<a.length;i++){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(i===j?String(a[i]):`${a[i]}-${a[j]}`);i=j}return o.join(',')};
+const progressPayload=()=>{const st=started(),n=todayIdx(),ms=missed(),days=syncDays();
+ return {v:'1',ts:String(Date.now()),date:syncDate(),start:S.start,day:String(st?n:0),today:String(st&&isRead(n)?1:0),read:String(days.length),miss:String(ms.length),streak:String(st?streak():0),last:String(days.length?days[days.length-1]:0),days:rangeStr(days),note:String(Object.keys(S.notes||{}).length)};};
+const progressText=()=>{
+ const st=started(),n=todayIdx(),ms=missed(),d=dayDate(n);
+ if(!st)return `[성경통독] 아직 시작 전 · 시작일 ${S.start} · 미리 읽은 날 ${readCount()}일`;
+ const out=[`[성경통독] ${d.getMonth()+1}/${d.getDate()}(${WD[d.getDay()]}) ${n}일차 ${dayShort(n)}`,
+  `${isRead(n)?'오늘 통독 완료':'오늘 통독 아직'} · 읽은 날 ${readCount()}/365 · 못 읽은 날 ${ms.length} · 연속 ${streak()}일`];
+ if(ms.length)out.push(`못 읽은 차례: ${ms.slice(0,12).join(', ')}${ms.length>12?` 외 ${ms.length-12}일`:''}`);
+ return out.join('\n');
+};
+const syncStamp=t=>{const d=new Date(t);return `${fmtD(t)} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`};
+const syncStatusText=()=>{if(!syncURL())return '설정 전 · 위에 주소를 넣으면 통독을 마칠 때마다 조용히 보내요';
+ if(!S.sync.ok)return '아직 한 번도 보내지 못했어요 · 지금 보내기를 눌러 확인해 주세요';
+ return `마지막으로 보낸 때 ${syncStamp(S.sync.ok)}`};
+let syncBusy=false;
+function syncSend(reason){
+ const u=syncURL();if(!u||!/^https:\/\//.test(u))return Promise.resolve(false);
+ if(syncBusy)return Promise.resolve(false);syncBusy=true;
+ const cb='__tdok'+Date.now().toString(36)+Math.floor(Math.random()*1e6).toString(36);
+ const o=Object.assign(progressPayload(),{cb,why:reason||''});
+ const qs=Object.keys(o).map(k=>encodeURIComponent(k)+'='+encodeURIComponent(o[k])).join('&');
+ return new Promise(res=>{
+  let settled=false;
+  const fin=ok=>{if(settled)return;settled=true;syncBusy=false;S.sync.last=Date.now();if(ok)S.sync.ok=Date.now();save();try{delete window[cb]}catch(e){}try{sc.remove()}catch(e){}res(ok)};
+  window[cb]=()=>fin(true);
+  const sc=document.createElement('script');sc.async=true;sc.src=u+(u.includes('?')?'&':'?')+qs;
+  sc.onload=()=>fin(false);sc.onerror=()=>fin(false);
+  setTimeout(()=>fin(false),15000);
+  document.head.appendChild(sc);
+ });
+}
+async function shareProgress(){
+ const t=progressText();
+ try{if(navigator.share){await navigator.share({text:t});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(t);toast('진도 요약을 복사했어요. 대화창에 붙여 넣어 주세요')}
+ catch(e){sheet(`<h3 style="font-size:20px">진도 요약</h3><p style="margin:10px 0;line-height:1.7;-webkit-user-select:text;white-space:pre-line">${esc(t)}</p><p class="muted">글을 길게 눌러 복사해 주세요.</p>`)}
+}
 
 /* ---------- storage for audio (IndexedDB) ---------- */
 let dbp=null;
@@ -380,6 +425,12 @@ function setupHTML(){
  <div class="chips"><button class="btn small" id="saveFile">기록 파일로 저장</button><label class="btn soft small" style="cursor:pointer">기록 파일 불러오기<input type="file" accept=".json,application/json,text/plain" id="loadFile" class="hide"></label><button class="btn soft small" id="copyData">기록 복사하기</button></div>
  <textarea id="pasteData" placeholder="복사해 둔 기록을 여기에 붙여 넣어요" style="min-height:80px"></textarea>
  <button class="btn soft small" id="restoreData" style="margin-top:8px">붙여 넣은 기록으로 되살리기</button></details>
+ <h3 style="font-size:18px;margin:22px 0 10px">찬찬에게 진도 알리기</h3>
+ <div class="card"><div class="row"><b>진도 알림 주소</b><span class="muted">${syncURL()?'연결됨':'설정 전'}</span></div>
+ <p class="muted" style="line-height:1.6;margin:6px 0 10px">한 번 넣어 두면 통독을 마칠 때마다 오늘 차례·읽은 날·못 읽은 날만 조용히 보내요. 후기 글, 목소리, 성경 음성은 보내지 않아요.</p>
+ <input type="url" id="syncUrl" value="${esc(syncURL())}" placeholder="https://script.google.com/macros/s/…/exec" style="margin:0 0 10px" autocomplete="off" spellcheck="false">
+ <div class="chips" style="margin-bottom:0"><button class="btn small" id="syncNow">지금 보내기</button><button class="btn soft small" id="syncCopy">진도 요약 복사</button></div>
+ <p class="muted" id="syncMsg" style="margin-top:8px;line-height:1.6">${esc(syncStatusText())}</p></div>
  <a class="row card" href="#info"><b>앱 정보 · 버전 0.2</b>${chev}</a>`;
 }
 
@@ -417,8 +468,8 @@ matchMedia('(min-width:760px)').addEventListener('change',render);
 mqDark.addEventListener('change',()=>{applyTheme();render()});
 
 /* ---------- backup ---------- */
-const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,theme:S.theme,bm:S.bm,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
-function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','theme','bm','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
+const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,theme:S.theme,bm:S.bm,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId,sync:S.sync});
+function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','theme','bm','urlTpl','gFolder','gClientId','sync'].forEach(k=>{if(k in o)S[k]=o[k]});S.sync=Object.assign({url:'',last:0,ok:0},S.sync||{});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
 function saveBackup(){
  const d=new Date(),name=`통독기록-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  if(window.self!==window.top||/claude/.test(location.host)){$('#pasteData').value=backupText();toast('미리보기에서는 파일 저장이 안 돼요. 아래 칸의 글을 길게 눌러 복사해 두세요');return}
@@ -560,7 +611,7 @@ async function step(){
  P.playing=true;P.note='';drawPlay();
  if(!it){finish();return}
  if(it.t==='pr'){
-  if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;bmClear(P.n);if(!P.missing){S.read[P.n]=Date.now();save()}}
+  if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;bmClear(P.n);if(!P.missing){S.read[P.n]=Date.now();save();syncSend('done')}}
   const rec=prayerRec[it.k];
   if(rec&&rec.blob){P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;au.play().catch(()=>{P.playing=false;drawPlay()});media(PRAYERS[it.k].title)}
   else{const dn=()=>{if(P&&P.q[P.i]===it&&P.playing)next()};if(it.k==='signS'||it.k==='signE')speakSlow(SIGN_PARTS,0.72,dn);else speak(PRAYERS[it.k].text,dn)}
@@ -625,8 +676,8 @@ function drawPlay(){
  $('#play').innerHTML=`<div class="in">
  <div class="row" style="flex:none"><button class="row sub" data-min aria-label="작게 하고 메뉴 보기 (통독은 계속돼요)" style="justify-content:flex-start;gap:6px;min-height:44px;font-size:15px"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${n}일째 · ${esc(dayShort(n))}</button>${stg<3?'<button class="endbtn" data-stop>끝내기</button>':''}</div>
  <div class="steps">${steps}</div>
- <div class="stage${body?' pr':''}"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘을 읽은 날로 표시해요'}</p>`:''}
- ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 후기 남기기</button><button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
+ <div class="stage${body?' pr':''}"><p class="sn">${sn}</p><h1>${esc(title)}</h1>${detail?`<p class="sub" style="font-size:17px">${esc(detail)}</p>`:''}${stg===3&&syncURL()&&S.sync.ok&&Date.now()-S.sync.ok<20*3600e3?'<p class="muted">찬찬에게 오늘 진도를 보냈어요</p>':''}${body?`<div class="prayerCard"><p class="prayer">${esc(body)}</p></div><p class="muted">${stg===0?'컴퓨터 목소리가 읽어 줘요 · 차를 세웠을 때는 함께 소리 내어 기도해요':'기도가 끝나면 오늘을 읽은 날로 표시해요'}</p>`:''}
+ ${stg===3?`${isRead(n)?'':`<button class="btn soft" data-mark="${n}">읽은 날로 표시</button>`}<button class="btn sec" data-notefor="${n}">말로 후기 남기기</button>${syncURL()?'':`<button class="btn soft" data-syncshare>찬찬에게 진도 알리기</button>`}<button class="btn soft" data-stop>오늘 화면으로</button>`:''}</div>
  ${stg===1?`<div class="seekbox"><input type="range" id="pseek" class="seek" min="0" max="1000" step="1" value="0" aria-label="봉독 위치, 밀어서 옮기기"><div class="row muted"><span id="ptime">0:00</span><span id="pdur"></span></div></div>`:''}
  ${stg===1?`<div class="spdrow"><span class="sub">속도</span><div class="speeds">${SPEEDS.map(v=>`<button class="${S.speed===v?'on':''}" data-speed="${v}">${v===1?'1.0':v}배</button>`).join('')}</div></div>`:''}
  ${stg<3?`<div class="ctrls"><button class="s" data-back15 aria-label="15초 뒤로">−15초</button><button class="p" data-toggle aria-label="${P.playing?'일시 정지':'이어서 통독'}" style="color:var(--onsec)">${P.playing?'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor"/></svg>':'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>'}</button>${stg===1?'<button class="s" data-fwd15 aria-label="15초 앞으로">+15초</button>':'<button class="s" data-next aria-label="다음으로 넘기기">다음</button>'}</div>
@@ -695,6 +746,7 @@ document.addEventListener('click',async e=>{
  if(d.mark){const n=+d.mark;if(isRead(n))delete S.read[n];else S.read[n]=Date.now();save();document.getElementById('sheet')?.remove();P?drawPlay():render();return}
  if(d.notefor){noteDay=+d.notefor;document.getElementById('sheet')?.remove();if(P)stopPlay();location.hash='note';render();return}
  if(d.share){const[dn,ts]=d.share.split(':');shareCard(dn,+ts);return}
+ if(d.syncshare!==undefined){shareProgress();return}
  if(d.delnote){const[dn,ts]=d.delnote.split(':');S.notes[dn]=(S.notes[dn]||[]).filter(x=>x.ts!=+ts);if(!S.notes[dn].length)delete S.notes[dn];save();render();return}
  if(d.ptest){prayerTest(d.ptest);return}
  if(d.prec){prayerRecord(d.prec);return}
@@ -709,6 +761,8 @@ document.addEventListener('click',async e=>{
   case 'copyData':{const txt=backupText();try{await navigator.clipboard.writeText(txt);toast('기록을 복사했어요. 메모 앱 같은 곳에 붙여 넣어 두세요')}catch(e){$('#pasteData').value=txt;toast('복사가 안 돼서 아래 칸에 넣어 뒀어요. 길게 눌러 복사해 주세요')}break}
   case 'restoreData':{if(!restoreFrom($('#pasteData').value))toast('붙여 넣은 글이 기록 모양이 아니에요');break}
   case 'saveFile':{saveBackup();break}
+  case 'syncCopy':{shareProgress();break}
+  case 'syncNow':{const m=$('#syncMsg');if(!syncURL()){if(m)m.textContent='진도 알림 주소를 먼저 넣어 주세요';break}if(m)m.textContent='보내는 중…';const ok=await syncSend('test');const m2=$('#syncMsg');if(m2)m2.textContent=ok?'보냈어요 · '+syncStatusText():'보내지 못했어요 · 주소와 인터넷을 확인해 주세요';toast(ok?'진도를 보냈어요':'보내지 못했어요');break}
   case 'gConnect':{const fo=$('#gFolder'),ci=$('#gClientId');if(fo){S.gFolder=fo.value.trim()}if(ci){S.gClientId=ci.value.trim()}save();
    const m=$('#gMsg');if(!folderId(S.gFolder)){m.textContent='드라이브 폴더 주소를 넣어 주세요';break}if(!S.gClientId){m.textContent='구글 연결 번호를 넣어 주세요';break}
    m.textContent='구글에 연결하는 중…';
@@ -723,6 +777,7 @@ document.addEventListener('change',e=>{
  if(t.id==='urlTpl'){S.urlTpl=t.value.trim();save()}
  if(t.id==='gFolder'){S.gFolder=t.value.trim();S.gMap=null;S.gListed=0;save()}
  if(t.id==='gClientId'){S.gClientId=t.value.trim();gTok=null;save()}
+ if(t.id==='syncUrl'){S.sync.url=t.value.trim();S.sync.last=0;S.sync.ok=0;save()}
  if(t.id==='addFiles'&&t.files.length)importFiles(t.files);
  if(t.dataset&&t.dataset.pup&&t.files[0])setPrayer(t.dataset.pup,t.files[0]);
 });
@@ -739,6 +794,7 @@ function splash(){
 }
 splash();route();
 Promise.all([loadKeys(),loadPrayers()]).then(render);
+setTimeout(()=>{if(syncURL()&&Date.now()-(S.sync.last||0)>6*3600e3)syncSend('open')},3000);
 if(driveOn()&&location.protocol==='https:')loadGis().catch(()=>{});
 if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
 if('serviceWorker' in navigator&&location.protocol==='https:'&&!/claude/.test(location.host))navigator.serviceWorker.register('sw.js').catch(()=>{});
