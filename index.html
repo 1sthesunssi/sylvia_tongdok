@@ -59,6 +59,7 @@ h1,h2,h3,p{margin:0}
 .tq{font-size:17px;line-height:1.6;color:var(--ink)}
 .tbtn{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;min-width:200px;min-height:56px;padding:14px 40px;border-radius:999px;background:var(--sec);color:var(--onsec);font-size:18px;font-weight:700;box-shadow:0 6px 18px color-mix(in srgb,var(--sec) 30%,transparent)}
 .tpor{font-size:14px;color:var(--sub);margin-top:2px}
+.tlink{color:var(--sec);text-decoration:underline;font-size:14px;padding:4px 2px}
 .todayview{flex:1;display:flex;flex-direction:column;padding-bottom:10px}
 .kicker{font-size:15px;font-weight:500;color:var(--sec);margin-top:10px}
 .portion{font-size:clamp(22px,3.4dvh,30px);line-height:1.25;font-weight:700;margin-top:4px}
@@ -206,7 +207,7 @@ const applyTheme=()=>{const t=dark.matches?'dark':'light';document.documentEleme
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const KEY='tongdok.v1';
-let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light'};
+let S={start:'2027-01-01',read:{},notes:{},speed:1,showVerse:true,keepAwake:true,urlTpl:'',dur:{},gFolder:'',gClientId:'',gMap:null,gListed:0,theme:'light',bm:{}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 applyTheme();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('이 화면에서는 기록이 저장되지 않아요')}};
@@ -286,8 +287,9 @@ function todayHTML(){
  const before=!started();
  const ymdK=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
  const running=P&&!P.done&&P.n===n;
- const q=running?`${n}일차 성경통독 중입니다.`:r?`${n}일차 성경통독을 완료하셨습니다.<br>통독을 하시겠습니까?`:`${n}일차 성경통독을<br>시작하시겠습니까?`;
- const btn=running?`<button class="tbtn" data-open>통독 화면 보기</button>`:r?`<a class="tbtn" href="#progress">통독하기</a>`:`<button class="tbtn" data-play="${n}">통독하기</button>`;
+ const bm=!running&&bmText(n);
+ const q=running?`${n}일차 성경통독 중입니다.`:bm?`${n}일차 성경통독을<br>이어서 하시겠습니까?`:r?`${n}일차 성경통독을 완료하셨습니다.<br>통독을 하시겠습니까?`:`${n}일차 성경통독을<br>시작하시겠습니까?`;
+ const btn=running?`<button class="tbtn" data-open>통독 화면 보기</button>`:bm?`<button class="tbtn" data-resume="${n}">이어서 통독하기</button>`:r?`<a class="tbtn" href="#progress">통독하기</a>`:`<button class="tbtn" data-play="${n}">통독하기</button>`;
  return `<div class="todayview tday" style="${secVars(sec)}">
  <div class="tverse"><p>“${esc(v[0])}”</p><p>${esc(v[1])}</p></div>
  <div class="tmain">
@@ -295,6 +297,7 @@ function todayHTML(){
   <p class="tq">${q}</p>
   ${btn}
   <p class="tpor">${PLAN[n-1].map(s=>`${esc(B[s[0]].name)} ${chLabel(s)}`).join(', ')} · 약 ${estMin(n)}분</p>
+  ${bm?`<p class="tpor">${bm}에서 멈췄어요 · <button class="tlink" data-play="${n}">처음부터 하기</button></p>`:''}
   ${before?`<p class="tpor">통독 시작일 전이에요. 미리 해 봐도 돼요.</p>`:''}
  </div>
  </div>`;
@@ -305,7 +308,7 @@ function planHTML(){
  const head=`<h2 class="h2">통독 일정표</h2>
  <div class="stats"><div><b>${readCount()}</b><span>읽은 날</span></div><div><b style="color:var(--missInk)">${ms.length}</b><span>못 읽은 날</span></div><div><b>${streak()}</b><span>연속 일수</span></div></div>
  ${ms.length?`<button class="misscard" data-missopen style="margin-top:12px"><span><b>못 읽은 날 ${ms.length}일</b> · ${planMiss?'목록 닫기':'눌러서 골라 읽기'}</span><span style="transform:rotate(${planMiss?-90:90}deg);display:flex">${chev}</span></button>
- ${planMiss?`<div class="mlist" style="margin-top:10px">${ms.map(n=>`<div class="mitem" style="${secVars(daySec(n))}"><span><b>${n}일째</b> · ${fmtS(dayDate(n))}<br><span class="muted">${esc(dayTitle(n))}</span></span><button class="btn sec small" data-play="${n}">통독</button></div>`).join('')}</div>`:''}`:''}
+ ${planMiss?`<div class="mlist" style="margin-top:10px">${ms.map(n=>`<div class="mitem" style="${secVars(daySec(n))}"><span><b>${n}일째</b> · ${fmtS(dayDate(n))}<br><span class="muted">${esc(dayTitle(n))}</span></span>${bmText(n)?`<button class="btn sec small" data-resume="${n}">이어서</button>`:`<button class="btn sec small" data-play="${n}">통독</button>`}</div>`).join('')}</div>`:''}`:''}
  <div class="seg"><button class="${(S.planView||'grid')==='list'?'on':''}" data-pview="list">목록</button><button class="${(S.planView||'grid')==='grid'?'on':''}" data-pview="grid">한눈에</button></div>`;
  if((S.planView||'grid')==='grid'){
   const cells=PLAN.map((d,i)=>{const n=i+1,sc=SEC[daySec(n)],dk=dark.matches,c=dk?sc.d:sc.c;
@@ -409,8 +412,8 @@ matchMedia('(min-width:760px)').addEventListener('change',render);
 mqDark.addEventListener('change',()=>{applyTheme();render()});
 
 /* ---------- backup ---------- */
-const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,theme:S.theme,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
-function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','theme','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
+const backupText=()=>JSON.stringify({v:1,saved:Date.now(),start:S.start,read:S.read,notes:S.notes,speed:S.speed,showVerse:S.showVerse,keepAwake:S.keepAwake,theme:S.theme,bm:S.bm,urlTpl:S.urlTpl,gFolder:S.gFolder,gClientId:S.gClientId});
+function restoreFrom(txt){try{const o=JSON.parse(txt);if(!o||o.v!==1)throw 0;['start','read','notes','speed','showVerse','keepAwake','theme','bm','urlTpl','gFolder','gClientId'].forEach(k=>{if(k in o)S[k]=o[k]});save();toast('기록을 되살렸어요');render();return true}catch(e){return false}}
 function saveBackup(){
  const d=new Date(),name=`통독기록-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  if(window.self!==window.top||/claude/.test(location.host)){$('#pasteData').value=backupText();toast('미리보기에서는 파일 저장이 안 돼요. 아래 칸의 글을 길게 눌러 복사해 두세요');return}
@@ -457,7 +460,7 @@ async function shareCard(d,ts){
 function sheet(html){const s=document.createElement('div');s.id='sheet';s.innerHTML=`<div class="box" role="dialog" aria-modal="true">${html}<button class="btn soft" data-close>닫기</button></div>`;s.addEventListener('click',e=>{if(e.target===s||e.target.closest('[data-close]'))s.remove()});document.body.appendChild(s);return s}
 function daySheet(n){
  const s=sheet(`<p class="muted">${n}일째 · ${fmt(dayDate(n))}</p><h3 style="font-size:22px;line-height:1.35" >${esc(dayTitle(n))}</h3><p class="muted">${chList(n).length}장 · 약 ${estMin(n)}분 · ${isRead(n)?'✓ '+fmtD(S.read[n])+'에 통독':'아직 안 읽음'}</p>
- ${P&&!P.done&&P.n===n?`<button class="btn sec" data-open style="${secVars(daySec(n))}">지금 통독 중 · 크게 보기</button>`:`<button class="btn sec" data-play="${n}" style="${secVars(daySec(n))}">${P&&!P.done?'이날 통독하기 (지금 통독은 멈춰요)':isRead(n)?'이날 다시 통독하기':'이날 통독하기'}</button>`}
+ ${P&&!P.done&&P.n===n?`<button class="btn sec" data-open style="${secVars(daySec(n))}">지금 통독 중 · 크게 보기</button>`:`${bmText(n)?`<button class="btn sec" data-resume="${n}" style="${secVars(daySec(n))}">이어서 통독하기 · ${bmText(n)}부터</button>`:''}<button class="btn ${bmText(n)?'soft':'sec'}" data-play="${n}" style="${secVars(daySec(n))}">${bmText(n)?'처음부터 통독하기':P&&!P.done?'이날 통독하기 (지금 통독은 멈춰요)':isRead(n)?'이날 다시 통독하기':'이날 통독하기'}</button>`}
  <button class="btn soft" data-mark="${n}">${isRead(n)?'읽음 표시 지우기':'읽은 날로 표시 (종이 성경으로 읽었을 때)'}</button>
  <button class="btn soft" data-notefor="${n}">이날 후기 남기기</button>`);
 }
@@ -528,31 +531,37 @@ async function srcFor(b,c){
 }
 async function lockOn(){if(!S.keepAwake)return;try{wake=await navigator.wakeLock.request('screen')}catch(e){}}
 function lockOff(){try{wake&&wake.release()}catch(e){}wake=null}
-document.addEventListener('visibilitychange',()=>{if(P&&document.visibilityState==='visible'&&!wake)lockOn()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')bmSave();if(P&&document.visibilityState==='visible'&&!wake)lockOn()});
 
-function startPlay(n){
- document.getElementById('sheet')?.remove();if(P){driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}}
- const q=[{t:'pr',k:'signS'},{t:'pr',k:'before'}].concat(chList(n).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'},{t:'pr',k:'signE'}]);
- P={n,q,i:0,playing:true,missing:0,played:0,done:false,url:null};
+const bmSave=()=>{if(!P||P.done)return false;const it=P.q[P.i];if(!it||it.t!=='ch')return false;const c=chList(P.n).findIndex(([b,cc])=>b===it.b&&cc===it.c);if(c<0)return false;S.bm=S.bm||{};S.bm[P.n]={c,t:Math.floor(au.currentTime||0)};save();return true};
+const bmClear=n=>{if(S.bm&&S.bm[n]){delete S.bm[n];save()}};
+const bmText=n=>{const m=S.bm&&S.bm[n];if(!m)return '';const x=chList(n)[m.c];return x?`${B[x[0]].name} ${x[1]}장 ${Math.floor(m.t/60)}:${String(m.t%60).padStart(2,'0')}`:''};
+function startPlay(n,resume){
+ document.getElementById('sheet')?.remove();if(P){bmSave();driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}}
+ const m=resume&&S.bm&&S.bm[n];if(!m)bmClear(n);
+ const q=[{t:'pr',k:'signS'},{t:'pr',k:'before'}].concat(chList(n).slice(m?m.c:0).map(([b,c])=>({t:'ch',b,c})),[{t:'pr',k:'after'},{t:'pr',k:'signE'}]);
+ P={n,q,i:0,playing:true,missing:0,played:0,done:false,url:null,resumeT:m?m.t:0};
  P.prep=drivePrepare(n);$('#play').classList.remove('hide');lockOn();step();
 }
-function stopPlay(){driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
+function stopPlay(){const bt=bmSave()&&P?bmText(P.n):'';if(bt)toast('멈춘 곳을 기억했어요 · '+bt);driveClear();au.pause();try{speechSynthesis.cancel()}catch(e){}lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
 async function step(){
  if(!P)return;const it=P.q[P.i];au.pause();try{speechSynthesis.cancel()}catch(e){}
  if(P.url){URL.revokeObjectURL(P.url);P.url=null}
  P.playing=true;P.note='';drawPlay();
  if(!it){finish();return}
  if(it.t==='pr'){
-  if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;if(!P.missing){S.read[P.n]=Date.now();save()}}
+  if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;bmClear(P.n);if(!P.missing){S.read[P.n]=Date.now();save()}}
   const rec=prayerRec[it.k];
   if(rec&&rec.blob){P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;au.play().catch(()=>{P.playing=false;drawPlay()});media(PRAYERS[it.k].title)}
   else speak(PRAYERS[it.k].text,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});
   return;
  }
+ const rt=P.resumeT;P.resumeT=0;
  const src=await srcFor(it.b,it.c);if(!P||P.q[P.i]!==it)return;
  if(!src){const inD=!!(S.gMap&&S.gMap[it.b+':'+it.c]);const why=!driveOn()?'set':!S.gMap?'conn':inD?'load':'none';P.missing++;P.note={set:'구글 드라이브 연결 전이에요. 설정(톱니바퀴)에서 폴더 주소와 연결 번호를 넣어 주세요',conn:'구글 드라이브에 연결하지 못했어요. 설정에서 연결하고 파일 확인을 눌러 주세요',load:'드라이브에서 불러오지 못했어요. 인터넷을 확인해 주세요',none:'이 장의 봉독 파일이 아직 드라이브에 없어요'}[why];drawPlay();speak(`${B[it.b].name} ${it.c}장은 ${{set:'드라이브 연결 전이라',conn:'드라이브에 연결하지 못해',load:'봉독 파일을 불러오지 못해',none:'봉독 파일을 찾지 못해'}[why]} 넘어갑니다.`,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});return}
  if(src.startsWith('blob:')&&!gUrls.has(src))P.url=src;
  au.src=src;au.playbackRate=S.speed;au.preservesPitch=true;
+ if(rt){const go=()=>{try{au.currentTime=rt}catch(e){}};if(au.readyState>=1)go();else au.addEventListener('loadedmetadata',go,{once:true})}
  au.play().then(()=>{P.played++}).catch(()=>{P.missing++;P.note='봉독 음성을 열지 못했어요';drawPlay();setTimeout(()=>{if(P&&P.q[P.i]===it)next()},2500)});
  media(`${B[it.b].name} ${it.c}장`);
 }
@@ -578,7 +587,8 @@ au.addEventListener('ended',()=>{if(P&&P.playing)next()});
 au.addEventListener('loadedmetadata',()=>{const it=P&&P.q[P.i];if(it&&it.t==='ch'&&isFinite(au.duration)){S.dur[it.b+':'+it.c]=Math.round(au.duration);save()}});
 let seeking=false;
 const seekPaint=(e,v)=>{e.style.setProperty('--p',(v/10)+'%')};
-au.addEventListener('timeupdate',()=>{const e=document.getElementById('pseek');if(e&&au.duration&&isFinite(au.duration)){if(!seeking){const v=Math.round(au.currentTime/au.duration*1000);e.value=v;seekPaint(e,v);document.getElementById('ptime').textContent=mmss(au.currentTime)}document.getElementById('pdur').textContent=mmss(au.duration)}});
+let bmLast=0;
+au.addEventListener('timeupdate',()=>{if(P&&Date.now()-bmLast>5000){bmLast=Date.now();bmSave()}const e=document.getElementById('pseek');if(e&&au.duration&&isFinite(au.duration)){if(!seeking){const v=Math.round(au.currentTime/au.duration*1000);e.value=v;seekPaint(e,v);document.getElementById('ptime').textContent=mmss(au.currentTime)}document.getElementById('pdur').textContent=mmss(au.duration)}});
 document.addEventListener('input',e=>{if(e.target.id!=='pseek')return;seeking=true;const v=+e.target.value;seekPaint(e.target,v);if(au.duration&&isFinite(au.duration))document.getElementById('ptime').textContent=mmss(v/1000*au.duration)});
 document.addEventListener('change',e=>{if(e.target.id!=='pseek')return;if(au.duration&&isFinite(au.duration))au.currentTime=(+e.target.value)/1000*au.duration;seeking=false});
 const seekBy=s=>{if(au.src&&isFinite(au.duration))au.currentTime=Math.min(Math.max(0,au.currentTime+s),Math.max(0,au.duration-0.5))};
@@ -657,6 +667,7 @@ async function importFiles(list){
 /* ---------- events ---------- */
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,a,[data-day]');if(!t)return;const d=t.dataset;
+ if(d.resume){if(P&&P.n===+d.resume&&!P.done){openPlay();return}startPlay(+d.resume,true);return}
  if(d.play){if(P&&P.n===+d.play&&!P.done){openPlay();return}startPlay(+d.play);return}
  if(d.min!==undefined){minPlay();return}
  if(d.open!==undefined){openPlay();return}
