@@ -50,6 +50,15 @@ h1,h2,h3,p{margin:0}
  .main .todayview{display:flex!important}
 }
 /* today */
+.tday{align-items:center;text-align:center;justify-content:center;gap:clamp(18px,5dvh,44px);padding:16px 0}
+.tverse{max-width:440px;padding:0 6px}
+.tverse p:first-child{font-family:'Noto Serif KR',serif;font-size:clamp(17px,2.6dvh,21px);line-height:1.7}
+.tverse p:last-child{font-size:14px;color:var(--sec);margin-top:8px}
+.tmain{display:flex;flex-direction:column;align-items:center;gap:10px}
+.tdate{font-size:clamp(20px,3dvh,24px);font-weight:700}
+.tq{font-size:17px;line-height:1.6;color:var(--ink)}
+.tbtn{display:inline-flex;align-items:center;justify-content:center;margin-top:10px;min-width:200px;min-height:56px;padding:14px 40px;border-radius:999px;background:var(--sec);color:var(--onsec);font-size:18px;font-weight:700;box-shadow:0 6px 18px color-mix(in srgb,var(--sec) 30%,transparent)}
+.tpor{font-size:14px;color:var(--sub);margin-top:2px}
 .todayview{flex:1;display:flex;flex-direction:column;padding-bottom:10px}
 .kicker{font-size:15px;font-weight:500;color:var(--sec);margin-top:10px}
 .portion{font-size:clamp(22px,3.4dvh,30px);line-height:1.25;font-weight:700;margin-top:4px}
@@ -74,7 +83,7 @@ h1,h2,h3,p{margin:0}
 .chip{padding:9px 14px;border-radius:999px;background:var(--soft);font-size:14px;min-height:40px}
 .chip.on{background:var(--c,var(--brand));color:#fff}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;background:var(--brand);color:#fff;font-weight:700;font-size:16px}
-[data-theme=dark] .btn{color:#14131A}[data-theme=dark] .chip.on{color:#14131A}
+[data-theme=dark] .btn{color:#14131A}[data-theme=dark] .tbtn{color:#14131A}[data-theme=dark] .chip.on{color:#14131A}
 .btn.soft{background:var(--soft);color:var(--ink)}
 .btn.sec{background:var(--sec);color:var(--onsec)}
 .btn.small{min-height:40px;padding:0 14px;font-size:14px}
@@ -273,20 +282,21 @@ const chev=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><
 const micIco=`<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg>`;
 
 function todayHTML(){
- const n=todayIdx(),sec=daySec(n),r=isRead(n),ms=missed().length,rc=readCount(),v=verseFor();
+ const n=todayIdx(),sec=daySec(n),r=isRead(n),v=verseFor(),d=dayDate(n);
  const before=!started();
- return `<div class="todayview" style="${secVars(sec)}">
- <p class="kicker">${before?'첫날 차례':'오늘 차례'} · ${n}일째 · ${SEC[sec].n}</p>
- <h1 class="portion">${PLAN[n-1].map(s=>`${esc(B[s[0]].name)} ${chLabel(s)}`).join('<br>')}</h1>
- <p class="sub" style="margin-top:8px">${chList(n).length}장 · 약 ${estMin(n)}분${r?' · ✓ 읽었어요':''}</p>
- <div class="center">
-  ${P&&!P.done&&P.n===n?`<button class="big" data-open aria-label="지금 통독 중, 크게 보기">${playIco}<span>통독 중</span></button>`:`<button class="big ${r?'done':''}" data-play="${n}" aria-label="${n}일째 분량 통독 시작">${playIco}<span>${r?'다시 통독':'통독 시작'}</span></button>`}
-  <p class="flow">시작 기도 → 성경 봉독 → 마침 기도<br>한 번 누르면 끝까지 이어서 나와요</p>
-  <div class="verse"><p>“${esc(v[0])}”</p><p>${esc(v[1])} · 오늘의 말씀</p></div>
+ const ymdK=`${d.getFullYear()}년 ${d.getMonth()+1}월 ${d.getDate()}일`;
+ const running=P&&!P.done&&P.n===n;
+ const q=running?`${n}일차 성경통독 중입니다.`:r?`${n}일차 성경통독을 완료하셨습니다.<br>통독을 하시겠습니까?`:`${n}일차 성경통독을<br>시작하시겠습니까?`;
+ const btn=running?`<button class="tbtn" data-open>통독 화면 보기</button>`:r?`<a class="tbtn" href="#progress">통독하기</a>`:`<button class="tbtn" data-play="${n}">통독하기</button>`;
+ return `<div class="todayview tday" style="${secVars(sec)}">
+ <div class="tverse"><p>“${esc(v[0])}”</p><p>${esc(v[1])}</p></div>
+ <div class="tmain">
+  <p class="tdate">${ymdK}</p>
+  <p class="tq">${q}</p>
+  ${btn}
+  <p class="tpor">${PLAN[n-1].map(s=>`${esc(B[s[0]].name)} ${chLabel(s)}`).join(', ')} · 약 ${estMin(n)}분</p>
+  ${before?`<p class="tpor">통독 시작일 전이에요. 미리 해 봐도 돼요.</p>`:''}
  </div>
- ${before?`<div class="infocard">통독은 <b>${fmt(ymd(S.start))}</b>에 시작해요. 그 전에 미리 해 봐도 돼요. 시작일은 설정에서 바꿀 수 있어요.</div>`:
- ms?`<a class="misscard" href="#progress"><span><b>못 읽은 날 ${ms}일</b>이 있어요<br>오늘 차례부터 하고, 빠진 날은 나중에 골라 읽어요</span>${chev}</a>`:''}
- <div class="prog"><div><span>전체 ${rc} / 365일</span><span>남은 날 ${365-rc}일</span></div><div class="bar"><i style="width:${(rc/365*100).toFixed(1)}%"></i></div></div>
  </div>`;
 }
 
