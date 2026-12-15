@@ -559,19 +559,32 @@ async function gget(url){
  if(r.status===401){gTok=null;throw new Error('401')}
  if(!r.ok)throw new Error('http '+r.status);return r;
 }
+async function driveQ(q,fields){const out=[];let pt='';
+ do{const j=await (await gget(`https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(q)}&fields=nextPageToken,files(${fields})&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pt?'&pageToken='+encodeURIComponent(pt):''}`)).json();
+  (j.files||[]).forEach(f=>out.push(f));pt=j.nextPageToken||''}while(pt);return out}
+const isFolder=f=>f.mimeType==='application/vnd.google-apps.folder';
+let gFolders=null,gFoldersAt=0;
 async function driveList(){
- const map={},stack=[folderId(S.gFolder)];
- while(stack.length){const id=stack.pop();let pt='';
-  do{const q=encodeURIComponent(`'${id}' in parents and trashed=false`);
-   const j=await (await gget(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=nextPageToken,files(id,name,mimeType)&pageSize=1000&supportsAllDrives=true&includeItemsFromAllDrives=true${pt?'&pageToken='+encodeURIComponent(pt):''}`)).json();
-   (j.files||[]).forEach(f=>{if(f.mimeType==='application/vnd.google-apps.folder')stack.push(f.id);else{const p=parseName(f.name);if(p)map[p[0]+':'+p[1]]=f.id}});
-   pt=j.nextPageToken||'';}while(pt)}
+ const map={},folders={};let level=[folderId(S.gFolder)];
+ while(level.length){const nextLv=[];const batches=[];for(let i=0;i<level.length;i+=30)batches.push(level.slice(i,i+30));
+  for(let i=0;i<batches.length;i+=6){
+   const res=await Promise.all(batches.slice(i,i+6).map(b=>driveQ(`(${b.map(id=>`'${id}' in parents`).join(' or ')}) and trashed=false`,'id,name,mimeType')));
+   res.flat().forEach(f=>{if(isFolder(f)){nextLv.push(f.id);folders[f.name]=f.id}else{const p=parseName(f.name);if(p)map[p[0]+':'+p[1]]=f.id}})}
+  level=nextLv}
+ gFolders=folders;gFoldersAt=Date.now();
  S.gMap=map;S.gListed=Date.now();save();return Object.keys(map).length;
+}
+/* 그날 폴더(예: 042일차 · …)만 빨리 다시 보기 */
+async function driveListDay(n){
+ if(!gFolders||Date.now()-gFoldersAt>5*60e3){const fs=await driveQ(`'${folderId(S.gFolder)}' in parents and trashed=false and mimeType='application/vnd.google-apps.folder'`,'id,name');gFolders={};fs.forEach(f=>gFolders[f.name]=f.id);gFoldersAt=Date.now()}
+ const pre=String(n).padStart(3,'0')+'일차';const name=Object.keys(gFolders).find(x=>x.startsWith(pre));if(!name)return false;
+ const fs=await driveQ(`'${gFolders[name]}' in parents and trashed=false`,'id,name,mimeType');
+ const m=S.gMap||{};fs.forEach(f=>{if(!isFolder(f)){const p=parseName(f.name);if(p)m[p[0]+':'+p[1]]=f.id}});S.gMap=m;save();return true;
 }
 function driveFetch(key){
  if(gCache.has(key))return gCache.get(key);
  let id=S.gMap&&S.gMap[key];if(!id)return Promise.resolve(null);
- const pr=(async()=>{let rl=false;for(let i=0;i<3;i++){try{const r=await gget(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);const u=URL.createObjectURL(await r.blob());gUrls.add(u);return u}catch(e){if(e.message==='401')break;if(e.message==='http 404'&&!rl){rl=true;try{await driveList()}catch(x){}id=S.gMap&&S.gMap[key];if(!id)break;i--;continue}await new Promise(z=>setTimeout(z,2500*(i+1)))}}gCache.delete(key);return null})();
+ const pr=(async()=>{let rl=false;for(let i=0;i<3;i++){try{const r=await gget(`https://www.googleapis.com/drive/v3/files/${id}?alt=media&supportsAllDrives=true`);const u=URL.createObjectURL(await r.blob());gUrls.add(u);return u}catch(e){if(e.message==='401')break;if(e.message==='http 404'&&!rl){rl=true;try{if(!(P&&await driveListDay(P.n)))await driveList()}catch(x){}id=S.gMap&&S.gMap[key];if(!id)break;i--;continue}await new Promise(z=>setTimeout(z,2500*(i+1)))}}gCache.delete(key);return null})();
  gCache.set(key,pr);return pr;
 }
 function driveClear(){gCache.clear();gUrls.forEach(u=>URL.revokeObjectURL(u));gUrls.clear()}
@@ -580,8 +593,9 @@ async function drivePrepare(n){
  const need=chList(n).map(([b,c])=>b+':'+c).filter(k=>!fileKeys.has(k));if(!need.length)return;
  try{
   await driveToken();
-  if(!S.gMap||Date.now()-(S.gListed||0)>5*60e3||(need.some(k=>!S.gMap[k])&&Date.now()-(S.gListed||0)>60e3))await driveList();
-  for(const k of need)await driveFetch(k);
+  let ok=false;try{ok=await driveListDay(n)}catch(e){}
+  if(!ok&&(!S.gMap||need.some(k=>!S.gMap[k])))await driveList();
+  (async()=>{for(const k of need){if(!P||P.n!==n)break;await driveFetch(k)}})();
  }catch(e){if(P){P.note='구글 드라이브에 연결하지 못했어요';drawPlay()}}
 }
 async function srcFor(b,c){
@@ -606,19 +620,22 @@ function startPlay(n,resume){
 }
 function stopPlay(){const bt=bmSave()&&P?bmText(P.n):'';if(bt)toast('멈춘 곳을 기억했어요 · '+bt);driveClear();au.pause();hush();lockOff();if(P&&P.url)URL.revokeObjectURL(P.url);P=null;$('#play').classList.add('hide');render()}
 async function step(){
- if(!P)return;const it=P.q[P.i];au.pause();hush()
+ if(!P)return;const it=P.q[P.i];if(it)it.tts=0;au.onerror=null;P.prWatch=null;au.pause();hush()
  if(P.url){URL.revokeObjectURL(P.url);P.url=null}
  P.playing=true;P.note='';drawPlay();
  if(!it){finish();return}
  if(it.t==='pr'){
   if(it.k==='after'&&!P.finishedChapters){P.finishedChapters=true;bmClear(P.n);if(!P.missing){S.read[P.n]=Date.now();save();syncSend('done')}}
   const rec=prayerRec[it.k];
-  if(rec&&rec.blob){P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;au.play().catch(()=>{P.playing=false;drawPlay()});media(PRAYERS[it.k].title)}
+  if(rec&&rec.blob){const tts=()=>{if(P&&P.q[P.i]===it&&P.playing&&!it.tts){it.tts=1;P.prWatch=null;au.pause();speak(PRAYERS[it.k].text,()=>{if(P&&P.q[P.i]===it&&P.playing)next()})}};
+   P.url=URL.createObjectURL(rec.blob);au.src=P.url;au.playbackRate=1;P.prWatch={it,t:-1,n:0};
+   au.play().catch(tts);au.onerror=()=>{if(P&&P.q[P.i]===it)tts()};media(PRAYERS[it.k].title)}
   else{const dn=()=>{if(P&&P.q[P.i]===it&&P.playing)next()};if(it.k==='signS'||it.k==='signE')speakSlow(SIGN_PARTS,0.72,dn);else speak(PRAYERS[it.k].text,dn)}
   return;
  }
  const rt=P.resumeT;P.resumeT=0;
- const src=await srcFor(it.b,it.c);if(!P||P.q[P.i]!==it)return;
+ P.note='봉독 음성을 불러오는 중이에요';drawPlay();
+ const src=await srcFor(it.b,it.c);if(!P||P.q[P.i]!==it)return;P.note='';
  if(!src){const inD=!!(S.gMap&&S.gMap[it.b+':'+it.c]);const why=!driveOn()?'set':!S.gMap?'conn':inD?'load':'none';P.missing++;P.note={set:'구글 드라이브 연결 전이에요. 설정(톱니바퀴)에서 폴더 주소와 연결 번호를 넣어 주세요',conn:'구글 드라이브에 연결하지 못했어요. 설정에서 연결하고 파일 확인을 눌러 주세요',load:'드라이브에서 불러오지 못했어요. 인터넷을 확인해 주세요',none:'이 장의 봉독 파일이 아직 드라이브에 없어요'}[why];drawPlay();speak(`${B[it.b].name} ${it.c}장은 ${{set:'드라이브 연결 전이라',conn:'드라이브에 연결하지 못해',load:'봉독 파일을 불러오지 못해',none:'봉독 파일을 찾지 못해'}[why]} 넘어갑니다.`,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});return}
  if(src.startsWith('blob:')&&!gUrls.has(src))P.url=src;
  au.src=src;au.playbackRate=S.speed;au.preservesPitch=true;
@@ -645,6 +662,11 @@ function toggle(){
  drawPlay();
 }
 au.addEventListener('ended',()=>{if(P&&P.playing)next()});
+/* 내 목소리 기도: 끝 신호가 안 와도 소리가 멈추면 다음으로 */
+setInterval(()=>{if(!P||!P.playing||!P.prWatch)return;const w=P.prWatch,it=P.q[P.i];if(w.it!==it||it.tts){P.prWatch=null;return}
+ if(au.currentTime===0){w.z=(w.z||0)+1;if(w.z>=8){it.tts=1;au.pause();P.prWatch=null;speak(PRAYERS[it.k].text,()=>{if(P&&P.q[P.i]===it&&P.playing)next()});return}}
+ if(au.currentTime>0&&!au.paused&&Math.abs(au.currentTime-w.t)<0.05)w.n++;else if(au.currentTime>0&&au.paused&&au.currentTime>=((isFinite(au.duration)?au.duration:au.currentTime)-0.3))w.n++;else w.n=0;
+ w.t=au.currentTime;if(w.n>=3){P.prWatch=null;next()}},1000);
 au.addEventListener('loadedmetadata',()=>{const it=P&&P.q[P.i];if(it&&it.t==='ch'&&isFinite(au.duration)){S.dur[it.b+':'+it.c]=Math.round(au.duration);save()}});
 let seeking=false;
 const seekPaint=(e,v)=>{e.style.setProperty('--p',(v/10)+'%')};
@@ -712,7 +734,8 @@ async function prayerRecord(k){
   mr.start();render()}catch(e){mr=null;recK=null;toast('여기서는 마이크를 쓸 수 없어요. 녹음 파일 올리기를 써 주세요.')}
 }
 async function setPrayer(k,blob){try{await idb('prayers','readwrite',s=>blob?s.put({blob},k):s.delete(k));prayerRec[k]=blob?{blob}:null}catch(e){toast('저장하지 못했어요')}render()}
-function prayerTest(k){const r=prayerRec[k];if(r&&r.blob){const u=URL.createObjectURL(r.blob);au.src=u;au.playbackRate=1;au.play().catch(()=>{})}else speak(PRAYERS[k].text)}
+const tau=new Audio();
+function prayerTest(k){if(P&&P.playing)toggle();const r=prayerRec[k];if(r&&r.blob){const u=URL.createObjectURL(r.blob);tau.src=u;tau.onended=()=>URL.revokeObjectURL(u);tau.play().catch(()=>toast('이 녹음을 틀 수 없어요. 다시 녹음해 주세요'))}else speak(PRAYERS[k].text)}
 
 /* ---------- import audio files ---------- */
 async function importFiles(list){
